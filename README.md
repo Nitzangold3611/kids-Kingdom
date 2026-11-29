@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ממלכת הילדים – אתר המשחקייה
 
-## Getting Started
+Next.js 16 (App Router, Cache Components) + Tailwind 4 + Supabase. מתארח ב־Netlify.
 
-First, run the development server:
+בלי משתני סביבה האתר רץ ב**מצב הדגמה** עם תוכן לדוגמה (`src/lib/seed.ts`), ואזור הניהול פתוח לצפייה בלבד.
 
+## הרצה מקומית
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000  ·  ניהול: /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## חיבור Supabase (פעם אחת)
+1. יוצרים פרויקט ב־Supabase (אזור Frankfurt – הכי קרוב לישראל).
+2. SQL Editor → מריצים את `supabase/schema.sql`, ואחריו `supabase/seed.sql` (תוכן התחלתי).
+3. Authentication → Users → **Add user** (מייל + סיסמה) לכל איש צוות, ואז ב־SQL Editor:
+   ```sql
+   insert into staff (user_id, name, role)
+   select id, 'שם', 'admin' from auth.users where email = 'owner@example.com';
+   -- role: 'admin' = הכול · 'cashier' = קופה ופניות בלבד
+   ```
+4. לכרטיסייה הדיגיטלית: Authentication → Providers → **Phone** → מפעילים וממלאים ספק SMS (Twilio / Vonage / MessageBird).
+5. מעתיקים את `.env.example` ל־`.env.local` וממלאים URL ו־anon key. ב־Netlify מגדירים את אותם משתנים ב־Site settings → Environment variables.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## מבנה
+| נתיב | מה יש שם |
+| --- | --- |
+| `src/app/(site)` | העמודים הציבוריים |
+| `src/app/admin` | אזור הניהול + server actions (`actions.ts`) |
+| `src/lib/data.ts` | קריאות תוכן ציבוריות, cached עם תגית `content` |
+| `src/lib/adminSchema.ts` | הגדרת שדות לעורכי הניהול |
+| `supabase/` | סכמה, RLS, פונקציות כרטיסייה, תוכן התחלתי |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+כל שמירה בניהול קוראת ל־`updateTag("content")`, כך שהשינוי מופיע באתר מיד **בלי deploy**.
 
-## Learn More
+## מה ממלאים לפני עלייה לאוויר
+- פרטי עסק אמיתיים: כתובת, טלפון, וואטסאפ, מייל, שעות (ניהול → פרטי העסק / שעות פעילות)
+- תמונות אמיתיות לאירועים, צהרון, אודות ומנות
+- נוסח סופי לתקנון/פרטיות והצהרת נגישות (פרטי רכז/ת נגישות)
+- דומיין ב־Netlify
 
-To learn more about Next.js, take a look at the following resources:
+## עבודה עם Git
+כל השינויים נכנסים לענף `dev`. מיזוג ל־`main` ו־deploy רק אחרי אישור.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+תוכן לדוגמה: אחרי עריכת `src/lib/seed.ts` אפשר לייצר מחדש את `supabase/seed.sql` עם `npx tsx scripts/make-seed-sql.ts`.

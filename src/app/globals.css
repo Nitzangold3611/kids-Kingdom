@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-ink: #2b2440;
+  --color-cream: #fff9ee;
+  --color-royal: #0e6b3f;      /* dark green – first letter of the logo */
+  --color-magenta: #d6339a;
+  --color-grass: #22a35a;
+  --color-lime: #7cc04a;
+  --color-sun: #f2cf4a;
+  --color-cherry: #e03a3a;
+  --color-gold: #c9a227;
+  --color-sky: #4a63b5;
+  --color-tangerine: #f08a3e;
+  --color-cocoa: #a9541e;
+
+  --font-sans: "Rubik", system-ui, sans-serif;
+  --font-display: "Varela Round", "Rubik", system-ui, sans-serif;
+
+  --radius-blob: 2rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { scroll-behavior: smooth; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
+h1, h2, h3, .font-display { font-family: var(--font-display); }
+
+/* confetti dots background */
+.confetti {
+  background-image:
+    radial-gradient(circle at 12% 20%, color-mix(in srgb, var(--color-sun) 55%, transparent) 0 6px, transparent 7px),
+    radial-gradient(circle at 78% 12%, color-mix(in srgb, var(--color-magenta) 35%, transparent) 0 5px, transparent 6px),
+    radial-gradient(circle at 88% 70%, color-mix(in srgb, var(--color-sky) 35%, transparent) 0 7px, transparent 8px),
+    radial-gradient(circle at 30% 85%, color-mix(in srgb, var(--color-grass) 35%, transparent) 0 5px, transparent 6px),
+    radial-gradient(circle at 55% 45%, color-mix(in srgb, var(--color-tangerine) 35%, transparent) 0 4px, transparent 5px);
+  background-size: 420px 320px;
+}
+
+.rainbow-bar {
+  background: linear-gradient(90deg, var(--color-royal), var(--color-magenta), var(--color-cherry), var(--color-sun), var(--color-tangerine), var(--color-sky), var(--color-grass));
+}
+
+@layer components {
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  border-radius: 999px; padding: .75rem 1.5rem; font-weight: 700;
+  transition: transform .15s ease, box-shadow .15s ease;
+  box-shadow: 0 4px 0 rgb(0 0 0 / .15);
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(0 0 0 / .15); }
+.btn:active { transform: translateY(1px); box-shadow: 0 2px 0 rgb(0 0 0 / .15); }
+.btn:focus-visible, a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--color-sky); outline-offset: 2px;
+}
+
+.field {
+  width: 100%; border-radius: 1rem; border: 2px solid #e8dfd0; background: white;
+  padding: .7rem 1rem; font-size: 1rem;
+}
+.field:focus { border-color: var(--color-magenta); outline: none; }
+.label { display: block; font-weight: 600; margin-bottom: .35rem; font-size: .95rem; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+.float { animation: float 4s ease-in-out infinite; }
