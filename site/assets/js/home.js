@@ -1,4 +1,4 @@
-import { initLayout, $, esc, ICONS, waLink, mapBlock, promoCard } from './common.js';
+import { initLayout, $, esc, ICONS, waLink, mapBlock, promoCard, bindShare } from './common.js';
 
 const c = await initLayout();
 const s = c?.settings || {};
@@ -22,5 +22,6 @@ else $('#where').hidden = true;
 const promos = (c?.promotions || []).slice(0, 3);
 if (promos.length) {
   $('#home-promos').innerHTML = promos.map((p) => promoCard(p, s)).join('');
+  bindShare($('#home-promos'));
   $('#promos-sec').hidden = false;
 }

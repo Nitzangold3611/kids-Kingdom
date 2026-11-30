@@ -19,6 +19,10 @@ export const ICONS = {
   sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
   facebook: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.87.24-1.46 1.5-1.46H16.6V4.46A21 21 0 0 0 14.3 4.3c-2.28 0-3.84 1.39-3.84 3.95v2.25H7.9v3h2.56V21z"/></svg>',
+  telegram: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.24 1.06-.87 1.32-1.76.82l-4.86-3.58-2.35 2.26c-.26.26-.48.48-.98.48l.35-4.95 9.02-8.15c.39-.35-.09-.54-.6-.2L6.37 13.1 1.57 11.6c-1.04-.33-1.06-1.04.22-1.54L20.55 2.83c.87-.32 1.63.2 1.35 1.47z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.77zm-1.08 16.18h1.7L7.4 4.73H5.58z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>',
   tiktok: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.6c.27 0 .53.04.77.12V9.77a5.73 5.73 0 0 0-.77-.05A5.68 5.68 0 1 0 15.54 15.4V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3a4.3 4.3 0 0 1-3.24-1.48z"/></svg>',
 };
 
@@ -329,8 +333,41 @@ export function promoCta(p, s, cls = 'btn') {
   if (p.ctaLink === 'whatsapp') return s.whatsapp ? `<a class="${cls} btn-wa" href="${waLink(s, `היי, ראיתי את המבצע "${p.title}" באתר ואשמח לפרטים`)}" target="_blank" rel="noopener">${ICONS.whatsapp}${esc(p.ctaLabel)}</a>` : '';
   return `<a class="${cls}" href="${esc(p.ctaLink)}">${esc(p.ctaLabel)}</a>`;
 }
+export const promoUrl = (p) => `${location.origin}/promos/${encodeURIComponent(p.slug || p.id)}`;
+/** Share buttons for one promotion: native share sheet (phones), WhatsApp, Facebook, Telegram, X, copy link. */
+export function shareBar(p) {
+  const url = promoUrl(p);
+  const text = `${p.title}${p.priceText ? ` – ${p.priceText}` : ''}`;
+  const u = encodeURIComponent(url), t = encodeURIComponent(text);
+  const a = (cls, href, icon, label) => `<a class="sh ${cls}" href="${href}" target="_blank" rel="noopener" aria-label="שיתוף ב${label}" title="${label}">${icon}</a>`;
+  return `<div class="share" data-share-url="${esc(url)}" data-share-text="${esc(text)}">
+    <span class="share-label">שתפו:</span>
+    <button type="button" class="sh sh-native" data-share-native hidden aria-label="שיתוף" title="שיתוף">${ICONS.share}</button>
+    ${a('sh-wa', `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, ICONS.whatsapp, 'וואטסאפ')}
+    ${a('sh-fb', `https://www.facebook.com/sharer/sharer.php?u=${u}`, ICONS.facebook, 'פייסבוק')}
+    ${a('sh-tg', `https://t.me/share/url?url=${u}&text=${t}`, ICONS.telegram, 'טלגרם')}
+    ${a('sh-x', `https://twitter.com/intent/tweet?url=${u}&text=${t}`, ICONS.x, 'X')}
+    <button type="button" class="sh sh-copy" data-share-copy aria-label="העתקת קישור" title="העתקת קישור">${ICONS.link}</button>
+  </div>`;
+}
+/** Wire share buttons inside root (native share appears only where the browser supports it). */
+export function bindShare(root = document) {
+  if (navigator.share) root.querySelectorAll('[data-share-native]').forEach((b) => { b.hidden = false; });
+  if (root.__shareBound) return;
+  root.__shareBound = true;
+  root.addEventListener('click', async (e) => {
+    const box = e.target.closest('.share');
+    if (!box) return;
+    const { shareUrl: url, shareText: text } = box.dataset;
+    if (e.target.closest('[data-share-native]')) { try { await navigator.share({ title: text, text, url }); } catch {} }
+    else if (e.target.closest('[data-share-copy]')) {
+      const b = e.target.closest('[data-share-copy]');
+      try { await navigator.clipboard.writeText(url); b.classList.add('done'); b.title = 'הקישור הועתק'; setTimeout(() => b.classList.remove('done'), 1800); } catch { prompt('העתיקו את הקישור:', url); }
+    }
+  });
+}
 export function promoCard(p, s) {
-  return `<article class="promo c-${esc(p.color || 'magenta')}">
+  return `<article class="promo c-${esc(p.color || 'magenta')}" id="promo-${esc(p.slug || p.id)}">
     ${p.image ? `<div class="media">${imgTag(p.image, p.title, p.color, '(max-width: 600px) 92vw, 520px')}</div>` : `<div class="promo-deco" aria-hidden="true">${ICONS.gift}</div>`}
     <div class="body">
       ${promoWhen(p) ? `<span class="kicker">${esc(promoWhen(p))}</span>` : ''}
@@ -338,6 +375,7 @@ export function promoCard(p, s) {
       ${p.text ? `<p>${esc(p.text)}</p>` : ''}
       ${p.priceText ? `<span class="promo-price">${esc(p.priceText)}</span>` : ''}
       <div class="promo-cta">${promoCta(p, s)}</div>
+      ${shareBar(p)}
     </div></article>`;
 }
 

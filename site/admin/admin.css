@@ -144,3 +144,9 @@ body.admin { background: #f6f3ee; }
 .day-chip span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-weight: 700; }
 .day-chip input:checked + span { background: var(--magenta); border-color: var(--magenta); color: #fff; }
 .day-chip input:focus-visible + span { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.f-head { grid-column: 1 / -1; margin: 18px 0 0; padding-top: 14px; border-top: 2px dashed var(--line); font-size: 1.05rem; }
+.f-field .count { align-self: flex-end; color: var(--muted, #777); font-size: .8rem; }
+.f-field .count.over { color: #c62828; font-weight: 700; }
+.promo-link { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.promo-link a { word-break: break-all; }

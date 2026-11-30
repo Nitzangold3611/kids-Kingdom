@@ -62,6 +62,6 @@ export function publicContent(c) {
     promotions: (c.promotions || [])
       .filter((p) => p.active && (!p.start || p.start <= today) && (!p.end || p.end >= today))
       .sort(byOrder)
-      .map(({ days, ...p }) => p),
+      .map(({ days, ...p }) => ({ ...p, slug: p.slug || p.id })),
   };
 }

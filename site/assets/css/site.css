@@ -414,3 +414,19 @@ dialog::backdrop { background: rgb(43 36 64 / .5); }
   .res-table td[data-l]::before { content: attr(data-l); width: 92px; flex: none; font-size: .8rem; color: var(--muted); }
   .res-table .act { padding-top: 6px; } .res-table .act .btn { width: 100%; }
 }
+
+/* promotion share buttons */
+.share { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px dashed rgba(0,0,0,.08); }
+.share-label { font-weight: 700; font-size: .9rem; color: var(--muted); margin-inline-end: 2px; }
+.share .sh { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; color: #fff; cursor: pointer; transition: transform .15s; text-decoration: none; }
+.share .sh:hover, .share .sh:focus-visible { transform: translateY(-2px) scale(1.06); }
+.share .sh svg { width: 19px; height: 19px; }
+.share .sh-native { background: var(--magenta, #d6339a); }
+.share .sh-wa { background: #25d366; } .share .sh-fb { background: #1877f2; } .share .sh-tg { background: #29a9eb; } .share .sh-x { background: #111; }
+.share .sh-copy { background: #fff; color: var(--ink, #2a2440); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+.share .sh-copy.done { background: #2e7d32; color: #fff; box-shadow: none; }
+.share .sh-copy.done::after { content: 'הועתק!'; position: absolute; transform: translateY(-34px); background: #2e7d32; color: #fff; font-size: .75rem; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
+.share .sh-copy { position: relative; }
+.promo.focus { outline: 4px solid var(--sun, #f6c343); outline-offset: 4px; animation: promo-pulse 1.4s ease 2; }
+@keyframes promo-pulse { 50% { outline-color: var(--magenta, #d6339a); } }
+@media (prefers-reduced-motion: reduce) { .promo.focus { animation: none; } }

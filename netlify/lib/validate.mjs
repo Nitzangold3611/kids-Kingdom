@@ -55,7 +55,10 @@ export function validateContent(c) {
     if (p.start && !DATE.test(p.start)) e.push(`מבצע "${p.title}": תאריך התחלה לא תקין`);
     if (p.end && !DATE.test(p.end)) e.push(`מבצע "${p.title}": תאריך סיום לא תקין`);
     if (p.start && p.end && p.end < p.start) e.push(`מבצע "${p.title}": תאריך הסיום לפני תאריך ההתחלה`);
+    if (p.slug && !/^[a-z0-9\u05d0-\u05ea]+(?:-[a-z0-9\u05d0-\u05ea]+)*$/.test(p.slug)) e.push(`מבצע "${p.title}": כתובת המבצע יכולה לכלול רק אותיות קטנות באנגלית, אותיות בעברית, מספרים ומקפים (בלי רווחים)`);
   });
+  const slugs = (c.promotions || []).map((p) => p.slug || p.id);
+  slugs.forEach((s, i) => { if (slugs.indexOf(s) !== i) e.push(`כתובת המבצע "${s}" כבר בשימוש במבצע אחר`); });
   const r = c.eventRules || {};
   if (r.maxPerDay != null && !(Number(r.maxPerDay) >= 1)) e.push('יומן: מספר אירועים ביום חייב להיות לפחות 1');
   for (const k of ['afterschool', 'about']) if (!c.pages?.[k]?.title) e.push(`עמוד ${k === 'about' ? 'אודות' : 'צהרון'}: חסרה כותרת`);

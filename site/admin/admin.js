@@ -38,8 +38,8 @@ const LISTS = {
   promos: {
     path: 'promotions', title: 'מבצעים', img: true, label: (x) => x.title,
     sub: (x) => [x.priceText, x.start || x.end ? `${x.start ? dateIL(x.start) : ''}–${x.end ? dateIL(x.end) : ''}` : 'בלי תאריכים', x.popup && '🔔 חלון קופץ', !x.active && 'כבוי'],
-    help: 'מבצעים פעילים מוצגים בעמוד המבצעים ובדף הבית. מבצע עם "חלון קופץ" יופיע פעם ביום למי שנכנס לאתר (בתאריכי המבצע). תאריכים ריקים = בלי הגבלה.',
-    fields: [['title', 'כותרת', 'text'], ['text', 'תיאור', 'textarea'], ['priceText', 'מחיר / הדגשה (למשל: 20% הנחה)', 'text'], ['image', 'תמונה (אופציונלי, רוחב 16:10)', 'image'], ['start', 'מתאריך', 'date'], ['end', 'עד תאריך', 'date'], ['ctaLabel', 'טקסט הכפתור', 'text'], ['ctaLink', 'הכפתור מוביל אל', 'cta'], ['color', 'צבע', 'color'], ['popup', '🔔 להציג כחלון קופץ בכניסה לאתר', 'bool'], ['active', 'פעיל', 'bool']],
+    help: 'מבצעים פעילים מוצגים בעמוד המבצעים ובדף הבית, עם כפתורי שיתוף לרשתות. מבצע עם "חלון קופץ" יופיע בכל כניסה לאתר (בתאריכי המבצע). תאריכים ריקים = בלי הגבלה. לכל מבצע יש קישור משלו – ובו הכותרת, התיאור והתמונה שמופיעים בגוגל ובתצוגה המקדימה בוואטסאפ / פייסבוק.',
+    fields: [['title', 'כותרת', 'text'], ['text', 'תיאור', 'textarea'], ['priceText', 'מחיר / הדגשה (למשל: 20% הנחה)', 'text'], ['image', 'תמונה (אופציונלי, רוחב 16:10)', 'image'], ['start', 'מתאריך', 'date'], ['end', 'עד תאריך', 'date'], ['ctaLabel', 'טקסט הכפתור', 'text'], ['ctaLink', 'הכפתור מוביל אל', 'cta'], ['color', 'צבע', 'color'], ['popup', '🔔 להציג כחלון קופץ בכניסה לאתר', 'bool'], ['active', 'פעיל', 'bool'], ['_seo', 'קידום (SEO) ושיתוף', 'heading'], ['slug', 'כתובת המבצע (אותיות באנגלית/עברית, מספרים ומקפים; ריק = אוטומטי)', 'slug'], ['seoTitle', 'כותרת לגוגל ולשיתוף (עד 60 תווים; ריק = כותרת המבצע)', 'counter60'], ['seoDescription', 'תיאור לגוגל ולשיתוף (עד 160 תווים; ריק = התיאור)', 'counter160'], ['ogImage', 'תמונה לשיתוף ברשתות (1200×630; ריק = תמונת המבצע / הלוגו)', 'image'], ['_link', 'קישור המבצע', 'promolink']],
     blank: () => ({ id: uid('pr'), title: '', text: '', priceText: '', image: '', start: '', end: '', ctaLabel: 'לפרטים', ctaLink: 'whatsapp', color: 'magenta', popup: false, active: true }),
   },
   items: {
@@ -200,10 +200,15 @@ function render() {
 }
 
 // ---------- generic list editor ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  navigator.clipboard?.writeText(b.dataset.copy).then(() => toast('הקישור הועתק'), () => toast(b.dataset.copy));
+});
 function fieldHTML(key, [name, label, type], x) {
   const id = `f-${key}-${name}`;
   const v = x[name];
-  const wrap = (inner) => `<label class="f-field ${['textarea', 'lines', 'image'].includes(type) ? 'wide' : ''}"><span>${esc(label)}</span>${inner}</label>`;
+  const wrap = (inner) => `<label class="f-field ${['textarea', 'lines', 'image', 'slug'].includes(type) ? 'wide' : ''}"><span>${esc(label)}</span>${inner}</label>`;
   switch (type) {
     case 'bool': return `<label class="check wide"><input type="checkbox" data-f="${name}" data-t="bool" ${v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
     case 'textarea': return wrap(`<textarea id="${id}" data-f="${name}" rows="3">${esc(v || '')}</textarea>`);
@@ -221,6 +226,18 @@ function fieldHTML(key, [name, label, type], x) {
     case 'color': return wrap(`<select id="${id}" data-f="${name}">${COLORS.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
     case 'category': return wrap(`<select id="${id}" data-f="${name}">${S.content.menu.categories.map((c) => `<option value="${esc(c.id)}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`);
     case 'image': return `<div class="f-field wide"><span>${esc(label)}</span>${imageField(name, v)}</div>`;
+    case 'heading': return `<h3 class="f-head wide">${esc(label)}</h3>`;
+    case 'slug': return wrap(`<input id="${id}" data-f="${name}" dir="ltr" placeholder="${esc(x.id)}" value="${esc(v || '')}">`);
+    case 'counter60': case 'counter160': {
+      const max = type === 'counter60' ? 60 : 160;
+      const ph = name === 'seoTitle' ? x.title : x.text;
+      const tag = max === 60 ? `<input id="${id}" data-f="${name}" maxlength="90" placeholder="${esc(ph || '')}" value="${esc(v || '')}">` : `<textarea id="${id}" data-f="${name}" rows="2" maxlength="300" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea>`;
+      return `<label class="f-field wide"><span>${esc(label)}</span>${tag}<small class="count" data-count="${name}" data-max="${max}">${(v || '').length}/${max}</small></label>`;
+    }
+    case 'promolink': {
+      const url = `${location.origin}/promos/${encodeURIComponent(x.slug || x.id)}`;
+      return `<div class="f-field wide"><span>${esc(label)}</span><div class="promo-link"><a href="${esc(url)}" target="_blank" rel="noopener" dir="ltr">${esc(decodeURI(url))}</a><button type="button" class="btn btn-ghost btn-sm" data-copy="${esc(url)}">העתקה</button></div><small class="muted">הכתובת מתעדכנת אחרי שמירה. התצוגה המקדימה ברשתות נלקחת מהשדות למעלה.</small></div>`;
+    }
     default: return wrap(`<input id="${id}" data-f="${name}" value="${esc(v ?? '')}">`);
   }
 }
@@ -257,7 +274,10 @@ function bindFields(box, x, onChange = () => {}) {
     else if (t === 'lines') v = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
     else if (t === 'tags') v = el.value.split(',').map((s) => s.trim()).filter(Boolean);
     else if (t === 'extras') v = el.value.split('\n').map((line) => line.split('|').map((p) => p.trim())).filter((p) => p[0]).map(([n, pr, k]) => ({ name: n, price: Number(String(pr || '0').replace(/[^\d.]/g, '')) || 0, ...(k && k.includes('ילד') ? { perKid: true } : {}) }));
+    if (el.dataset.f === 'slug') v = v.trim().toLowerCase().replace(/[\s_]+/g, '-');
     x[el.dataset.f] = v;
+    const cnt = box.querySelector(`[data-count="${el.dataset.f}"]`);
+    if (cnt) { cnt.textContent = `${String(v).length}/${cnt.dataset.max}`; cnt.classList.toggle('over', String(v).length > Number(cnt.dataset.max)); }
     markDirty();
     onChange();
   });
