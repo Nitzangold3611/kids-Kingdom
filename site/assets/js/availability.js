@@ -41,7 +41,7 @@ export function availabilityCalendar(root, onPick) {
       <div class="av-grid">
         ${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d) => `<span class="av-dh" aria-hidden="true">${d}׳</span>`).join('')}
         ${'<span></span>'.repeat(first)}
-        ${Object.entries(data.days).map(([d, st]) => `<button type="button" class="av-day ${st}" data-date="${d}" ${st === 'past' ? 'disabled' : ''} aria-label="${Number(d.slice(8))} ב${MONTHS[m - 1]} – ${LABEL[st]}">${Number(d.slice(8))}</button>`).join('')}
+        ${Object.entries(data.days).map(([d, st]) => `<button type="button" class="av-day ${st}" data-date="${d}" ${st === 'past' ? 'disabled' : ''} aria-label="${Number(d.slice(8))} ב${MONTHS[m - 1]} – ${LABEL[st]}"><span class="n">${Number(d.slice(8))}</span>${st === 'past' ? '' : `<small>${{ open: 'פנוי', full: 'מלא', closed: 'סגור' }[st]}</small>`}</button>`).join('')}
       </div>
       <div class="av-legend"><span class="open">פנוי</span><span class="full">מלא</span><span class="closed">סגור להזמנות</span></div>
       <p class="av-msg" role="status" aria-live="polite"></p>`;
@@ -62,7 +62,9 @@ export function availabilityCalendar(root, onPick) {
     const nice = d.split('-').reverse().join('/');
     if (day.classList.contains('open')) {
       msg.className = 'av-msg ok';
-      msg.textContent = `✓ ${nice} פנוי! מילאנו את התאריך בטופס למטה.`;
+      msg.textContent = `✓ ${nice} פנוי! התאריך מולא בטופס הבקשה.`;
+      root.querySelectorAll('.av-day.sel').forEach((x) => x.classList.remove('sel'));
+      day.classList.add('sel');
       onPick(d);
     } else {
       msg.className = 'av-msg bad';

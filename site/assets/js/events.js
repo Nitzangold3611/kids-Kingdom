@@ -19,7 +19,8 @@ $('#types').innerHTML = (c?.eventTypes || []).map((e) => {
 }).join('') || '<p class="empty">בקרוב</p>';
 import('./availability.js').then((m) => m.availabilityCalendar($('#avail'), (d) => {
   $('#form').pickDate?.(d);
-  $('#book').scrollIntoView({ behavior: 'smooth' });
+  // side by side on wide screens – scroll to the form only when it is below the calendar
+  if (matchMedia('(max-width: 980px)').matches) $('#book-form').scrollIntoView({ behavior: 'smooth' });
 }));
 if (c) {
   const topic = c.topics.find((t) => t.name.includes('אירוע')) || c.topics[0];
