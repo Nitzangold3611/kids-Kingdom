@@ -12,6 +12,7 @@ const VIEWS = [
   ['calendar', 'יומן אירועים', '📅'],
   ['topics', 'נושאי פנייה', '🏷️'],
   ['events', 'אירועים', '🎂'],
+  ['promos', 'מבצעים', '🎁'],
   ['menu', 'תפריט קפיטריה', '☕'],
   ['pages', 'צהרון ואודות', '📄'],
   ['hours', 'שעות פעילות', '🕘'],
@@ -33,6 +34,13 @@ const LISTS = {
     path: 'eventTypes', title: 'סוגי אירועים', label: (x) => x.name, sub: (x) => [x.priceFrom != null ? `מ-${x.priceFrom} ₪` : 'מחיר בהתאמה', x.duration, !x.active && 'מוסתר'], img: true,
     fields: [['name', 'שם האירוע', 'text'], ['short', 'תיאור קצר', 'textarea'], ['includes', 'מה כלול (שורה לכל פריט)', 'lines'], ['duration', 'משך', 'text'], ['kids', 'מספר ילדים', 'text'], ['priceFrom', 'מחיר החל מ- (₪, ריק = בהתאמה אישית)', 'num'], ['extras', 'תוספות לאירוע – שורה לכל תוספת: שם | מחיר (להוסיף "| לילד" למחיר לכל ילד)', 'extras'], ['color', 'צבע הכרטיס', 'color'], ['image', 'תמונה (4:3)', 'image'], ['active', 'מוצג באתר', 'bool']],
     blank: () => ({ id: uid('e'), name: '', short: '', includes: [], extras: [], duration: '', kids: '', priceFrom: null, image: '', color: 'magenta', active: true }),
+  },
+  promos: {
+    path: 'promotions', title: 'מבצעים', img: true, label: (x) => x.title,
+    sub: (x) => [x.priceText, x.start || x.end ? `${x.start ? dateIL(x.start) : ''}–${x.end ? dateIL(x.end) : ''}` : 'בלי תאריכים', x.popup && '🔔 חלון קופץ', !x.active && 'כבוי'],
+    help: 'מבצעים פעילים מוצגים בעמוד המבצעים ובדף הבית. מבצע עם "חלון קופץ" יופיע פעם ביום למי שנכנס לאתר (בתאריכי המבצע). תאריכים ריקים = בלי הגבלה.',
+    fields: [['title', 'כותרת', 'text'], ['text', 'תיאור', 'textarea'], ['priceText', 'מחיר / הדגשה (למשל: 20% הנחה)', 'text'], ['image', 'תמונה (אופציונלי, רוחב 16:10)', 'image'], ['start', 'מתאריך', 'date'], ['end', 'עד תאריך', 'date'], ['ctaLabel', 'טקסט הכפתור', 'text'], ['ctaLink', 'הכפתור מוביל אל', 'cta'], ['color', 'צבע', 'color'], ['popup', '🔔 להציג כחלון קופץ בכניסה לאתר', 'bool'], ['active', 'פעיל', 'bool']],
+    blank: () => ({ id: uid('pr'), title: '', text: '', priceText: '', image: '', start: '', end: '', ctaLabel: 'לפרטים', ctaLink: 'whatsapp', color: 'magenta', popup: false, active: true }),
   },
   items: {
     path: 'menu.items', title: 'פריטים', label: (x) => x.name, sub: (x) => [`${x.price} ₪`, x.available === false && 'אזל היום'], img: true, groupBy: 'categoryId',
@@ -103,6 +111,7 @@ async function start() {
   const r = await api('content');
   S.content = r.data;
   S.base = r.data.version;
+  S.content.promotions ||= [];
   for (const l of Object.values(LISTS)) getPath(l.path)?.sort(byOrder);
   // one opening and one closing time per day: an old second shift becomes the day's closing time
   for (const h of S.content.hours || []) {
@@ -186,7 +195,7 @@ addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
 function render() {
   const v = $('#view');
   location.hash = S.view;
-  const views = { inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, settings: viewSettings };
+  const views = { promos: () => listEditor('promos'), inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, settings: viewSettings };
   (views[S.view] || viewInquiries)(v);
 }
 
@@ -199,6 +208,11 @@ function fieldHTML(key, [name, label, type], x) {
     case 'bool': return `<label class="check wide"><input type="checkbox" data-f="${name}" data-t="bool" ${v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
     case 'textarea': return wrap(`<textarea id="${id}" data-f="${name}" rows="3">${esc(v || '')}</textarea>`);
     case 'lines': return wrap(`<textarea id="${id}" data-f="${name}" data-t="lines" rows="5">${esc((v || []).join('\n'))}</textarea>`);
+    case 'days': return `<div class="f-field wide"><span>${esc(label)}</span><div class="days-pick">${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d, i) => `<label class="day-chip"><input type="checkbox" data-day="${i}" data-dayf="${name}" ${(v || []).includes(i) ? 'checked' : ''}><span>${d}׳</span></label>`).join('')}</div></div>`;
+    case 'cta': {
+      const opts = [['whatsapp', 'וואטסאפ'], ['/events#book', 'בקשה לאירוע'], ['/contact', 'צור קשר'], ['nav', 'ניווט אלינו'], ['/punch-card', 'כרטיסייה'], ['/cafeteria', 'קפיטריה'], ['/afterschool', 'צהרון'], ['', 'בלי כפתור']];
+      return wrap(`<select id="${id}" data-f="${name}">${opts.map(([k, l]) => `<option value="${k}" ${String(v ?? '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
+    }
     case 'extras': return wrap(`<textarea id="${id}" data-f="${name}" data-t="extras" rows="4" placeholder="צלם לאירוע | 450">${esc((v || []).map((e) => `${e.name} | ${e.price}${e.perKid ? ' | לילד' : ''}`).join('\n'))}</textarea>`);
     case 'tags': return wrap(`<input id="${id}" data-f="${name}" data-t="tags" value="${esc((v || []).join(', '))}">`);
     case 'num': case 'int': return wrap(`<input id="${id}" data-f="${name}" data-t="${type}" type="number" inputmode="decimal" min="0" step="${type === 'int' ? 1 : 'any'}" value="${v ?? ''}">`);
@@ -226,6 +240,13 @@ async function upload(file) {
 /** Wire inputs inside `box` to object `x` (live edit). */
 function bindFields(box, x, onChange = () => {}) {
   box.addEventListener('input', (e) => {
+    const dc = e.target.closest('[data-dayf]');
+    if (dc) {
+      x[dc.dataset.dayf] = [...box.querySelectorAll(`[data-dayf="${dc.dataset.dayf}"]:checked`)].map((c) => Number(c.dataset.day));
+      markDirty();
+      onChange();
+      return;
+    }
     const el = e.target.closest('[data-f]');
     if (!el) return;
     const t = el.dataset.t;

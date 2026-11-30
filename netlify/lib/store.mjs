@@ -58,5 +58,10 @@ export function publicContent(c) {
     pages: c.pages,
     menu: { categories: cats, items: [...c.menu.items].sort(byOrder) },
     cardTypes: c.cardTypes.filter((t) => t.active).sort(byOrder),
+    // active and within dates
+    promotions: (c.promotions || [])
+      .filter((p) => p.active && (!p.start || p.start <= today) && (!p.end || p.end >= today))
+      .sort(byOrder)
+      .map(({ days, ...p }) => p),
   };
 }

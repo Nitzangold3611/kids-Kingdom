@@ -137,3 +137,10 @@ body.admin { background: #f6f3ee; }
   .inq-detail td::before { display: none; }
   .st-btns { flex-wrap: nowrap; }
 }
+
+.days-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-chip { position: relative; }
+.day-chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.day-chip span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-weight: 700; }
+.day-chip input:checked + span { background: var(--magenta); border-color: var(--magenta); color: #fff; }
+.day-chip input:focus-visible + span { outline: 3px solid var(--sky); outline-offset: 2px; }

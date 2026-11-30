@@ -126,7 +126,8 @@ body.has-bg .hero, body.has-bg .confetti:not(.page-hero *) { background-image: n
 .service p { margin: 0 0 12px; opacity: .92; }
 .service .more { font-weight: 700; }
 .why { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); background: #fff; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
-.why div { display: flex; gap: 14px; align-items: flex-start; }
+.why div { display: flex; gap: 14px; align-items: center; justify-content: center; }
+@media (max-width: 760px) { .why div { justify-content: flex-start; } }
 .why .dot { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #fff; }
 .why .dot svg { width: 24px; height: 24px; }
 .why h3 { margin: 0; font-size: 1.2rem; } .why p { margin: 0; color: var(--muted); }
@@ -242,6 +243,38 @@ body.has-bg .hero, body.has-bg .confetti:not(.page-hero *) { background-image: n
 .extras-title { font-weight: 700; margin: 12px 0 4px; }
 .extras-list { list-style: none; padding: 0; margin: 0; font-size: .95rem; }
 .extras-list li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 3px 0; }
+
+/* promotions */
+.sec-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sec-title a { font-weight: 700; color: var(--magenta); text-decoration: none; }
+.promo-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.promo { --c: var(--magenta); display: flex; flex-direction: column; background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border-top: 8px solid var(--c); }
+.promo.c-sky { --c: var(--sky); } .promo.c-grass { --c: var(--grass); } .promo.c-cherry { --c: var(--cherry); } .promo.c-sun { --c: var(--sun); } .promo.c-tangerine { --c: var(--tangerine); }
+.promo .media { aspect-ratio: 16/10; }
+.promo-deco { display: grid; place-items: center; height: 110px; background: radial-gradient(circle at 30% 40%, rgb(255 255 255 / .35) 0 12px, transparent 13px), radial-gradient(circle at 75% 65%, rgb(255 255 255 / .3) 0 8px, transparent 9px), var(--c); color: #fff; }
+.promo-deco svg { width: 56px; height: 56px; }
+.promo .body { padding: 20px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.promo .kicker { font-size: .85rem; font-weight: 800; color: var(--c); }
+.promo.c-sun .kicker { color: #9a7400; }
+.promo h3 { font-size: 1.45rem; margin: 0; }
+.promo p { margin: 0; }
+.promo-price { display: inline-block; align-self: flex-start; background: var(--sun); color: var(--ink); font: 800 1.15rem var(--display); border-radius: 999px; padding: 4px 16px; margin-top: 4px; transform: rotate(-2deg); }
+.promo-cta { margin-top: auto; padding-top: 12px; }
+dialog.promo-pop { border: 0; padding: 0; width: min(440px, calc(100vw - 28px)); border-radius: 30px; overflow: hidden; box-shadow: 0 24px 70px rgb(0 0 0 / .4); color: var(--ink); text-align: center; }
+dialog.promo-pop[open] { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pp-close { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgb(255 255 255 / .9); color: var(--ink); }
+.pp-img { aspect-ratio: 16/10; }
+.pp-burst { --c: var(--magenta); height: 150px; display: grid; place-items: center; color: #fff; background:
+  radial-gradient(circle at 20% 30%, var(--sun) 0 7px, transparent 8px), radial-gradient(circle at 80% 25%, #fff 0 5px, transparent 6px),
+  radial-gradient(circle at 70% 75%, var(--sun) 0 6px, transparent 7px), radial-gradient(circle at 25% 80%, #fff 0 4px, transparent 5px), var(--c); }
+.pp-burst.c-sky { --c: var(--sky); } .pp-burst.c-grass { --c: var(--grass); } .pp-burst.c-cherry { --c: var(--cherry); } .pp-burst.c-sun { --c: var(--tangerine); } .pp-burst.c-tangerine { --c: var(--tangerine); }
+.pp-burst svg { width: 76px; height: 76px; animation: wiggle 1.6s ease-in-out infinite; }
+.pp-body { padding: 18px 22px 24px; }
+.pp-kicker { font-weight: 800; color: var(--magenta); font-size: .9rem; }
+.pp-body h2 { font-size: 1.9rem; margin: 4px 0 6px; }
+.pp-body p { margin: 0 0 8px; }
+.pp-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
 
 /* contact */
 .contact-grid { display: grid; gap: 28px; grid-template-columns: 1.5fr 1fr; align-items: start; }

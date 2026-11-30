@@ -14,6 +14,7 @@ export const ICONS = {
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   coffee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4ZM6 2v2M10 2v2M14 2v2"/></svg>',
   ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
   sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
@@ -185,6 +186,7 @@ export function toast(msg) {
 const NAV = [
   ['/', 'בית'],
   ['/events', 'אירועים'],
+  ['/promos', 'מבצעים'],
   ['/afterschool', 'צהרון'],
   ['/cafeteria', 'קפיטריה'],
   ['/punch-card', 'כרטיסייה'],
@@ -290,6 +292,7 @@ export async function initLayout() {
   const banners = (c?.env === 'dev' ? '<div class="dev-banner">סביבת בדיקות (dev) – לא האתר האמיתי</div>' : '') + (c?.sample ? '<div class="sample-banner">תצוגה עם תוכן לדוגמה – הפרטים יוחלפו בפרטים האמיתיים מהניהול</div>' : '');
   document.body.insertAdjacentHTML('afterbegin', banners + header(s));
   if (c) parallaxBackground(s);
+  if (c) promoPopup(c);
   if (c) {
     const path = location.pathname.replace(/\.html$/, '');
     const wa = s.whatsapp ? `<a class="wa-float" href="${waLink(s, WA_BY_PAGE[path])}" target="_blank" rel="noopener" aria-label="שליחת הודעת וואטסאפ">${ICONS.whatsapp}</a>` : '';
@@ -311,6 +314,63 @@ export async function initLayout() {
     if (e.key === 'Escape' && nav.classList.contains('open')) btn.click();
   });
   return c;
+}
+
+// ---------- promotions ----------
+export function promoWhen(p) {
+  const parts = [];
+  if (p.end) parts.push(`עד ${p.end.split('-').reverse().slice(0, 2).join('/')}`);
+  return parts.join(' · ');
+}
+/** The promotion's button: a link, the WhatsApp chat, or the navigation chooser. */
+export function promoCta(p, s, cls = 'btn') {
+  if (!p.ctaLink || !p.ctaLabel) return '';
+  if (p.ctaLink === 'nav') return `<button type="button" class="${cls}" data-nav>${esc(p.ctaLabel)}</button>`;
+  if (p.ctaLink === 'whatsapp') return s.whatsapp ? `<a class="${cls} btn-wa" href="${waLink(s, `היי, ראיתי את המבצע "${p.title}" באתר ואשמח לפרטים`)}" target="_blank" rel="noopener">${ICONS.whatsapp}${esc(p.ctaLabel)}</a>` : '';
+  return `<a class="${cls}" href="${esc(p.ctaLink)}">${esc(p.ctaLabel)}</a>`;
+}
+export function promoCard(p, s) {
+  return `<article class="promo c-${esc(p.color || 'magenta')}">
+    ${p.image ? `<div class="media">${imgTag(p.image, p.title, p.color, '(max-width: 600px) 92vw, 520px')}</div>` : `<div class="promo-deco" aria-hidden="true">${ICONS.gift}</div>`}
+    <div class="body">
+      ${promoWhen(p) ? `<span class="kicker">${esc(promoWhen(p))}</span>` : ''}
+      <h3>${esc(p.title)}</h3>
+      ${p.text ? `<p>${esc(p.text)}</p>` : ''}
+      ${p.priceText ? `<span class="promo-price">${esc(p.priceText)}</span>` : ''}
+      <div class="promo-cta">${promoCta(p, s)}</div>
+    </div></article>`;
+}
+
+/** Entry pop-up: the first promotion marked "popup" that is valid today – at most once a day per browser. */
+function promoPopup(c) {
+  if (/^\/(admin|register|k\/)/.test(location.pathname)) return;
+  const p = (c.promotions || []).find((x) => x.popup);
+  if (!p) return;
+  const key = `kk-promo-${p.id}`;
+  const today = israelNow().date;
+  try { if (localStorage.getItem(key) === today) return; } catch {}
+  setTimeout(() => {
+    if (document.querySelector('dialog[open]')) return;
+    const d = document.createElement('dialog');
+    d.className = 'promo-pop';
+    d.setAttribute('aria-labelledby', 'pp-title');
+    d.innerHTML = `
+      <button class="icon-btn pp-close" type="button" data-close aria-label="סגירה">${ICONS.close}</button>
+      ${p.image ? `<div class="pp-img">${imgTag(p.image, '', p.color, '440px')}</div>` : `<div class="pp-burst c-${esc(p.color || 'magenta')}" aria-hidden="true">${ICONS.gift}</div>`}
+      <div class="pp-body">
+        <span class="pp-kicker">🎉 מבצע${promoWhen(p) ? ` · ${esc(promoWhen(p))}` : ''}</span>
+        <h2 id="pp-title">${esc(p.title)}</h2>
+        ${p.text ? `<p>${esc(p.text)}</p>` : ''}
+        ${p.priceText ? `<p class="promo-price">${esc(p.priceText)}</p>` : ''}
+        <div class="pp-actions">${promoCta(p, c.settings)}<a class="btn btn-ghost" href="/promos">לכל המבצעים</a></div>
+      </div>`;
+    document.body.append(d);
+    const close = () => d.close();
+    d.querySelector('[data-close]').addEventListener('click', close);
+    d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('.pp-actions a')) close(); });
+    d.addEventListener('close', () => { d.remove(); try { localStorage.setItem(key, today); } catch {} });
+    d.showModal();
+  }, 1200);
 }
 
 /** Page hero block. */

@@ -50,6 +50,12 @@ export function validateContent(c) {
     if (!(Number(x.validMonths) > 0)) e.push(`"${x.name}": תוקף לא תקין`);
   });
 
+  (c.promotions || []).forEach((p) => {
+    if (!str(p.title) || !p.title.trim()) e.push('מבצע בלי כותרת');
+    if (p.start && !DATE.test(p.start)) e.push(`מבצע "${p.title}": תאריך התחלה לא תקין`);
+    if (p.end && !DATE.test(p.end)) e.push(`מבצע "${p.title}": תאריך סיום לא תקין`);
+    if (p.start && p.end && p.end < p.start) e.push(`מבצע "${p.title}": תאריך הסיום לפני תאריך ההתחלה`);
+  });
   const r = c.eventRules || {};
   if (r.maxPerDay != null && !(Number(r.maxPerDay) >= 1)) e.push('יומן: מספר אירועים ביום חייב להיות לפחות 1');
   for (const k of ['afterschool', 'about']) if (!c.pages?.[k]?.title) e.push(`עמוד ${k === 'about' ? 'אודות' : 'צהרון'}: חסרה כותרת`);

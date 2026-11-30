@@ -396,5 +396,52 @@
   "maxPerDay": 2,
   "minDaysAhead": 2,
   "maxMonthsAhead": 6
- }
+ },
+ "promotions": [
+  {
+   "id": "pr1",
+   "title": "כרטיסייה עם מתנה",
+   "text": "רוכשים החודש כרטיסייה של 10 כניסות – ומקבלים כניסה נוספת מתנה!",
+   "priceText": "11 כניסות במחיר 10",
+   "image": "",
+   "color": "magenta",
+   "start": "",
+   "end": "",
+   "popup": true,
+   "ctaLabel": "לפרטים על הכרטיסייה",
+   "ctaLink": "/punch-card",
+   "active": true,
+   "order": 1
+  },
+  {
+   "id": "pr2",
+   "title": "שישי משפחתי",
+   "text": "בימי שישי – הכניסה לאח/ות השני/ה בחצי מחיר. מגיעים עם כל החבר'ה!",
+   "priceText": "ילד שני – 50% הנחה",
+   "image": "",
+   "color": "sky",
+   "start": "",
+   "end": "",
+   "popup": false,
+   "ctaLabel": "איך מגיעים?",
+   "ctaLink": "nav",
+   "active": true,
+   "order": 2
+  },
+  {
+   "id": "pr3",
+   "title": "יום הולדת בחנוכה",
+   "text": "מזמינים יום הולדת לחנוכה – ועוגת יום הולדת עלינו!",
+   "priceText": "עוגה מתנה",
+   "image": "",
+   "color": "grass",
+   "start": "",
+   "end": "2026-12-31",
+   "popup": false,
+   "ctaLabel": "לבדיקת תאריך",
+   "ctaLink": "/events#book",
+   "active": true,
+   "order": 3
+  }
+ ]
 }
