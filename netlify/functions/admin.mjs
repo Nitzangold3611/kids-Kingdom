@@ -5,6 +5,7 @@ import { checkPassword, sessionCookie, clearCookie, getSession, isConfigured } f
 import { loadContent, saveContent, imageStore, dataStore, setEnvFromContext, getEnv } from '../lib/store.mjs';
 import { validateContent } from '../lib/validate.mjs';
 import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inquiries.mjs';
+import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availability, BOOKING_STATUS } from '../lib/bookings.mjs';
 import { getCard, findCard, openCard, loadEntries, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -107,6 +108,32 @@ export default async (req, context) => {
   }
   if (im && method === 'DELETE') return (await deleteInquiry(im[1])) ? json({ ok: true }) : json({ error: 'לא נמצא' }, 404);
 
+  // ---------- event calendar ----------
+  if (route === 'calendar' && method === 'GET') {
+    const u = new URL(req.url).searchParams;
+    const from = u.get('from') || '';
+    const to = u.get('to') || '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) return json({ error: 'טווח תאריכים לא תקין' }, 400);
+    const content = await loadContent();
+    const [bookings, blocks, avail] = await Promise.all([listBookings(from, to), getBlocks(), availability(content, from, to)]);
+    return json({ bookings, blocks: blocks.filter((b) => b.date >= from && b.date <= to), days: avail.days, status: BOOKING_STATUS });
+  }
+  if (route === 'calendar/block' && method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    try {
+      return json({ blocks: await setBlock(String(b.date || ''), !!b.blocked, b.reason) });
+    } catch (e) {
+      return json({ error: e.message }, 400);
+    }
+  }
+  const bm = route.match(/^bookings(?:\/([a-f0-9]{16}))?$/);
+  if (bm && (method === 'POST' || method === 'DELETE')) {
+    if (method === 'DELETE') return bm[1] && (await deleteBooking(bm[1])) ? json({ ok: true }) : json({ error: 'לא נמצא' }, 404);
+    const b = await req.json().catch(() => ({}));
+    const r = await saveBooking(bm[1] || null, b, (await loadContent()).eventTypes, session.role);
+    return r.error ? json({ error: r.error }, 422) : json({ booking: r.booking });
+  }
+
   // ---------- punch cards (admin list) ----------
   if (route === 'cards' && method === 'GET') return json({ cards: (await listCards()).map(staffCard) });
   const cm = route.match(/^cards\/([a-zA-Z0-9]{16})(\/adjust)?$/);
@@ -148,10 +175,10 @@ async function registerRoute(sub, req, method, by) {
     const phone = cleanPhone(b.phone);
     const type = typeById(b.typeId);
     const errors = [];
-    if (name.length < 2) errors.push('שם');
-    if (!/^05\d{8}$/.test(phone)) errors.push('טלפון נייד תקין');
+    if (name.length < 2) errors.push('שם הלקוח (לפחות 2 אותיות)');
+    if (!/^05\d{8}$/.test(phone)) errors.push(`מספר נייד תקין (התקבל: "${String(b.phone || '').slice(0, 20)}" – צריך 10 ספרות שמתחילות ב-05)`);
     if (!type) errors.push('סוג כרטיסייה');
-    if (errors.length) return json({ error: `חסר: ${errors.join(', ')}` }, 422);
+    if (errors.length) return json({ error: `צריך לתקן: ${errors.join(' · ')}` }, 422);
     const { card, existed } = await openCard({ name, phone }, type, by);
     return json({ card: staffCard(card), existed });
   }

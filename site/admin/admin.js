@@ -9,6 +9,7 @@ const S = { content: null, base: 0, dirty: false, view: 'inquiries', edit: null,
 
 const VIEWS = [
   ['inquiries', 'פניות', '📥'],
+  ['calendar', 'יומן אירועים', '📅'],
   ['topics', 'נושאי פנייה', '🏷️'],
   ['events', 'אירועים', '🎂'],
   ['menu', 'תפריט קפיטריה', '☕'],
@@ -30,8 +31,8 @@ const LISTS = {
   },
   events: {
     path: 'eventTypes', title: 'סוגי אירועים', label: (x) => x.name, sub: (x) => [x.priceFrom != null ? `מ-${x.priceFrom} ₪` : 'מחיר בהתאמה', x.duration, !x.active && 'מוסתר'], img: true,
-    fields: [['name', 'שם האירוע', 'text'], ['short', 'תיאור קצר', 'textarea'], ['includes', 'מה כלול (שורה לכל פריט)', 'lines'], ['duration', 'משך', 'text'], ['kids', 'מספר ילדים', 'text'], ['priceFrom', 'מחיר החל מ- (₪, ריק = בהתאמה אישית)', 'num'], ['color', 'צבע הכרטיס', 'color'], ['image', 'תמונה (4:3)', 'image'], ['active', 'מוצג באתר', 'bool']],
-    blank: () => ({ id: uid('e'), name: '', short: '', includes: [], duration: '', kids: '', priceFrom: null, image: '', color: 'magenta', active: true }),
+    fields: [['name', 'שם האירוע', 'text'], ['short', 'תיאור קצר', 'textarea'], ['includes', 'מה כלול (שורה לכל פריט)', 'lines'], ['duration', 'משך', 'text'], ['kids', 'מספר ילדים', 'text'], ['priceFrom', 'מחיר החל מ- (₪, ריק = בהתאמה אישית)', 'num'], ['extras', 'תוספות לאירוע – שורה לכל תוספת: שם | מחיר (להוסיף "| לילד" למחיר לכל ילד)', 'extras'], ['color', 'צבע הכרטיס', 'color'], ['image', 'תמונה (4:3)', 'image'], ['active', 'מוצג באתר', 'bool']],
+    blank: () => ({ id: uid('e'), name: '', short: '', includes: [], extras: [], duration: '', kids: '', priceFrom: null, image: '', color: 'magenta', active: true }),
   },
   items: {
     path: 'menu.items', title: 'פריטים', label: (x) => x.name, sub: (x) => [`${x.price} ₪`, x.available === false && 'אזל היום'], img: true, groupBy: 'categoryId',
@@ -179,7 +180,7 @@ addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
 function render() {
   const v = $('#view');
   location.hash = S.view;
-  const views = { inquiries: viewInquiries, topics: () => listEditor('topics'), events: () => listEditor('events'), menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, settings: viewSettings };
+  const views = { inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, settings: viewSettings };
   (views[S.view] || viewInquiries)(v);
 }
 
@@ -192,6 +193,7 @@ function fieldHTML(key, [name, label, type], x) {
     case 'bool': return `<label class="check wide"><input type="checkbox" data-f="${name}" data-t="bool" ${v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
     case 'textarea': return wrap(`<textarea id="${id}" data-f="${name}" rows="3">${esc(v || '')}</textarea>`);
     case 'lines': return wrap(`<textarea id="${id}" data-f="${name}" data-t="lines" rows="5">${esc((v || []).join('\n'))}</textarea>`);
+    case 'extras': return wrap(`<textarea id="${id}" data-f="${name}" data-t="extras" rows="4" placeholder="צלם לאירוע | 450">${esc((v || []).map((e) => `${e.name} | ${e.price}${e.perKid ? ' | לילד' : ''}`).join('\n'))}</textarea>`);
     case 'tags': return wrap(`<input id="${id}" data-f="${name}" data-t="tags" value="${esc((v || []).join(', '))}">`);
     case 'num': case 'int': return wrap(`<input id="${id}" data-f="${name}" data-t="${type}" type="number" inputmode="decimal" min="0" step="${type === 'int' ? 1 : 'any'}" value="${v ?? ''}">`);
     case 'email': return wrap(`<input id="${id}" data-f="${name}" dir="ltr" value="${esc(v || '')}">`);
@@ -227,6 +229,7 @@ function bindFields(box, x, onChange = () => {}) {
     else if (t === 'int') v = el.value === '' ? null : Math.round(Number(el.value));
     else if (t === 'lines') v = el.value.split('\n').map((s) => s.trim()).filter(Boolean);
     else if (t === 'tags') v = el.value.split(',').map((s) => s.trim()).filter(Boolean);
+    else if (t === 'extras') v = el.value.split('\n').map((line) => line.split('|').map((p) => p.trim())).filter((p) => p[0]).map(([n, pr, k]) => ({ name: n, price: Number(String(pr || '0').replace(/[^\d.]/g, '')) || 0, ...(k && k.includes('ילד') ? { perKid: true } : {}) }));
     x[el.dataset.f] = v;
     markDirty();
     onChange();
@@ -414,7 +417,7 @@ function viewSettings(v) {
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
         <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-real.webp">צילום המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
         <label class="f-field"><span>שכבת הבהרה מעל התמונה (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
       </div></section>
     <section class="panel"><h2>התקשרות ורשתות</h2><div class="row-form">
@@ -438,7 +441,7 @@ function viewSettings(v) {
     const b = e.target.closest('[data-bgpreset]');
     if (!b) return;
     s.bgImage = b.dataset.bgpreset;
-    if (b.dataset.bgpreset && (s.bgVeil ?? 60) < 75) s.bgVeil = 75; // the photo is dark – more veil keeps text readable
+    if (b.dataset.bgpreset.includes('photo') && (s.bgVeil ?? 60) < 75) s.bgVeil = 75; // the photo is dark – more veil keeps text readable
     markDirty();
     viewSettings(v);
   });
@@ -473,11 +476,12 @@ async function viewInquiries(v) {
       <div class="row-head"><span class="badge" style="background:${INQ_STATUS[i.status][1]}">${INQ_STATUS[i.status][0]}</span>
         <button type="button" class="row-title" data-open="${i.id}" aria-expanded="${S.edit === i.id}"><strong>${esc(i.name)} · ${esc(i.topic)}</strong><small>${when(i.createdAt)} · ${esc(i.message || i.eventType || '')}</small></button></div>
       ${S.edit === i.id ? `<div class="inq">
-        <dl>${[['טלפון', i.phone], ['מייל', i.email], ['סוג אירוע', i.eventType], ['תאריך מבוקש', i.eventDate && dateIL(i.eventDate)], ['מספר ילדים', i.kids], ['גיל', i.childAge]].filter(([, x]) => x).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+        <dl>${[['טלפון', i.phone], ['מייל', i.email], ['סוג אירוע', i.eventType], ['תאריך מבוקש', i.eventDate && dateIL(i.eventDate)], ['מספר ילדים', i.kids], ['גיל', i.childAge], ['תוספות', (i.extras || []).join(', ')]].filter(([, x]) => x).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
         ${i.message ? `<p class="msg">${esc(i.message)}</p>` : ''}
         <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-grass btn-sm" href="tel:${esc(i.phone)}">📞 חיוג</a>
           <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/972${esc(i.phone.replace(/\D/g, '').replace(/^0/, ''))}?text=${encodeURIComponent(`היי ${i.name}, כאן ממלכת הילדים לגבי הפנייה שלך`)}">וואטסאפ</a>
-          ${i.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(i.email)}">מייל</a>` : ''}</p>
+          ${i.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(i.email)}">מייל</a>` : ''}
+          ${i.eventDate || i.eventType ? `<button class="btn btn-sky btn-sm" type="button" data-tocal="${i.id}">📅 הוספה ליומן</button>` : ''}</p>
         <div class="row-form"><label class="f-field"><span>סטטוס</span><select data-st>${Object.entries(INQ_STATUS).map(([k, [l]]) => `<option value="${k}" ${k === i.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <label class="f-field"><span>הערה פנימית</span><input data-note value="${esc(i.note || '')}"></label></div>
         <p style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-upd="${i.id}">עדכון</button><button class="btn btn-ghost btn-sm" type="button" data-delinq="${i.id}">מחיקה</button></p>
@@ -506,6 +510,26 @@ async function viewInquiries(v) {
       Object.assign(S.inquiries.find((x) => x.id === u.dataset.upd), r.data.inquiry);
       toast('עודכן ✓');
       return viewInquiries(v);
+    }
+    const tc = e.target.closest('[data-tocal]');
+    if (tc) {
+      const i = S.inquiries.find((x) => x.id === tc.dataset.tocal);
+      const type = S.content.eventTypes.find((t) => t.id === i.eventTypeId || t.name === i.eventType);
+      const date = i.eventDate || todayISO();
+      S.view = 'calendar';
+      CAL.month = date.slice(0, 7);
+      CAL.sel = date;
+      CAL.edit = null;
+      shell(); // draws the calendar (async) – wait for the day panel, then open the form in it
+      for (let t = 0; t < 50 && !$('#bk-form'); t++) await new Promise((r) => setTimeout(r, 100));
+      await openBooking($('#view'), null, date);
+      // prefill from the inquiry, then let the staff complete and save
+      const set = (k, val) => { const el = document.querySelector(`[data-bk="${k}"]`); if (el && val != null) { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+      set('eventTypeId', type?.id ?? '');
+      set('name', i.name); set('phone', i.phone); set('email', i.email); set('childAge', i.childAge); set('kids', i.kids);
+      set('notes', [i.message, i.note].filter(Boolean).join('\n'));
+      (i.extras || []).forEach((n) => { const c = document.querySelector(`[data-extra="${CSS.escape(n)}"]`); if (c) { c.checked = true; c.dispatchEvent(new Event('input', { bubbles: true })); } });
+      return;
     }
     const d = e.target.closest('[data-delinq]');
     if (d && confirm('למחוק את הפנייה לצמיתות?')) {
@@ -565,3 +589,232 @@ async function viewCards(v) {
 }
 
 start();
+
+// ---------- event types + calendar rules ----------
+function viewEvents(v) {
+  const r = (S.content.eventRules ||= { maxPerDay: 2, minDaysAhead: 2, maxMonthsAhead: 6 });
+  v.innerHTML = `<div id="ev-list"></div>
+    <section class="panel" style="margin-top:24px"><h2>הגדרות יומן והזמנות</h2>
+      <p class="muted">משפיע על בדיקת הזמינות באתר. תאריך נחשב "מלא" כשיש בו מספר האירועים המאושרים שנקבע כאן. תאריכים נעולים – ביומן האירועים.</p>
+      <div class="row-form">
+        <label class="f-field"><span>מקסימום אירועים מאושרים ביום</span><input type="number" min="1" data-f="maxPerDay" data-t="int" value="${r.maxPerDay ?? 2}"></label>
+        <label class="f-field"><span>כמה ימים מראש לפחות אפשר לבקש</span><input type="number" min="0" data-f="minDaysAhead" data-t="int" value="${r.minDaysAhead ?? 2}"></label>
+        <label class="f-field"><span>עד כמה חודשים קדימה</span><input type="number" min="1" data-f="maxMonthsAhead" data-t="int" value="${r.maxMonthsAhead ?? 6}"></label>
+      </div></section>`;
+  listEditor('events', $('#ev-list'));
+  bindFields(v.querySelector('section.panel'), r);
+}
+
+// ---------- event calendar (saved immediately) ----------
+const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+const BK_COLOR = { pending: 'var(--sun)', confirmed: 'var(--grass)', cancelled: '#bbb' };
+const CAL = { month: null, sel: null, data: null, edit: null };
+const ymd = (d) => d.toISOString().slice(0, 10);
+const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+
+async function loadCalendar() {
+  const [y, m] = CAL.month.split('-').map(Number);
+  const from = `${CAL.month}-01`;
+  const to = ymd(new Date(Date.UTC(y, m, 0)));
+  CAL.data = (await api(`calendar?from=${from}&to=${to}`)).data;
+}
+
+async function viewCalendar(v, keepData = false) {
+  CAL.month ||= todayISO().slice(0, 7);
+  if (!keepData || !CAL.data) {
+    v.innerHTML = '<div class="view-head"><h1>יומן אירועים</h1></div><p class="muted">טוען…</p>';
+    await loadCalendar();
+  }
+  const d = CAL.data;
+  const [y, m] = CAL.month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1));
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const today = todayISO();
+  const cells = [];
+  for (let i = 0; i < first.getUTCDay(); i++) cells.push('<div class="cal-cell empty"></div>');
+  for (let n = 1; n <= days; n++) {
+    const date = `${CAL.month}-${String(n).padStart(2, '0')}`;
+    const list = d.bookings.filter((b) => b.date === date);
+    const block = d.blocks.find((b) => b.date === date);
+    const st = d.days[date];
+    const active = list.filter((b) => b.status !== 'cancelled');
+    cells.push(`<button type="button" class="cal-cell ${date === today ? 'today' : ''} ${date === CAL.sel ? 'sel' : ''} ${block ? 'blocked' : ''} ${st === 'full' ? 'full' : ''} ${date < today ? 'pastday' : ''}" data-day="${date}" aria-label="${n} ב${HE_MONTHS[m - 1]}${active.length ? `, ${active.length} אירועים` : ''}${block ? ', נעול' : ''}">
+      <span class="cal-n">${n}${block ? ' 🔒' : ''}</span>
+      ${st === 'full' ? '<span class="cal-tag">מלא</span>' : ''}
+      <span class="cal-items">${list.map((b) => `<span class="cal-ev" style="border-color:${BK_COLOR[b.status]}">${esc(b.start || '')} ${esc(b.childName || b.name)}${b.kids ? ` · ${b.kids}` : ''}</span>`).join('')}</span>
+      ${active.length ? `<span class="cal-count">${active.length}</span>` : ''}
+    </button>`);
+  }
+  const mList = d.bookings.filter((b) => b.status !== 'cancelled');
+  v.innerHTML = `<div class="view-head"><h1>יומן אירועים</h1>
+      <div class="filters"><button class="btn btn-ghost btn-sm" type="button" data-mon="-1" aria-label="חודש קודם">→</button>
+        <strong style="min-width:120px;text-align:center;align-self:center">${HE_MONTHS[m - 1]} ${y}</strong>
+        <button class="btn btn-ghost btn-sm" type="button" data-mon="1" aria-label="חודש הבא">←</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-mon="0">היום</button>
+        <button class="btn btn-grass btn-sm" type="button" data-new="${CAL.sel || today}">+ אירוע</button></div></div>
+    <p class="muted" style="margin-top:0">${mList.length} אירועים החודש · <span class="lg" style="--c:var(--grass)">מאושר</span> <span class="lg" style="--c:var(--sun)">ממתין</span> <span class="lg" style="--c:#bbb">בוטל</span> · 🔒 נעול להזמנות · "מלא" = הגיע למקסימום האירועים ביום (הגדרות ← אירועים)</p>
+    <div class="cal-grid" role="grid">${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((x) => `<div class="cal-h">${x}׳</div>`).join('')}${cells.join('')}</div>
+    <div id="day"></div>`;
+  v.querySelector('.view-head').onclick = async (e) => {
+    const b = e.target.closest('[data-mon],[data-new]');
+    if (!b) return;
+    if (b.dataset.new) return openBooking(v, null, b.dataset.new);
+    const k = Number(b.dataset.mon);
+    if (k === 0) CAL.month = today.slice(0, 7);
+    else {
+      const nm = new Date(Date.UTC(y, m - 1 + k, 1));
+      CAL.month = ymd(nm).slice(0, 7);
+    }
+    CAL.sel = null;
+    CAL.edit = null;
+    viewCalendar(v);
+  };
+  v.querySelector('.cal-grid').onclick = (e) => {
+    const c = e.target.closest('[data-day]');
+    if (!c) return;
+    CAL.sel = c.dataset.day;
+    CAL.edit = null;
+    viewCalendar(v, true);
+  };
+  if (CAL.sel) dayPanel(v);
+}
+
+function bookingCard(b) {
+  const row = (k, x) => (x || x === 0 ? `<div><dt>${k}</dt><dd>${x}</dd></div>` : '');
+  return `<li class="row-item" style="border-inline-start:6px solid ${BK_COLOR[b.status]}">
+    <div class="inq">
+      <p style="display:flex;justify-content:space-between;gap:8px;margin:10px 0"><strong style="font-size:1.1rem">${esc(b.start || '')}${b.end ? `–${esc(b.end)}` : ''} · ${esc(b.eventTypeName || 'אירוע')}${b.childName ? ` – ${esc(b.childName)}` : ''}</strong>
+        <span class="badge" style="background:${BK_COLOR[b.status]};color:var(--ink)">${CAL.data.status[b.status]}</span></p>
+      <dl>${row('לקוח', esc(b.name))}${row('טלפון', `<a href="tel:${esc(b.phone)}" dir="ltr">${esc(b.phone)}</a>`)}${row('מייל', esc(b.email))}${row('גיל', esc(b.childAge))}${row('מספר ילדים', b.kids)}${row('מחיר', b.price != null ? `${b.price} ₪` : '')}${row('מקדמה', b.deposit != null ? `${b.deposit} ₪` : '')}</dl>
+      ${b.extras?.length ? `<p style="margin:0 0 8px"><strong>תוספות:</strong> ${b.extras.map(esc).join(' · ')}</p>` : ''}
+      ${b.notes ? `<p class="msg">${esc(b.notes)}</p>` : ''}
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0"><button class="btn btn-sm" type="button" data-editbk="${b.id}">עריכה</button>
+        ${b.status === 'pending' ? `<button class="btn btn-grass btn-sm" type="button" data-confirm="${b.id}">אישור האירוע</button>` : ''}
+        ${b.phone ? `<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/972${esc(b.phone.replace(/\D/g, '').replace(/^0/, ''))}">וואטסאפ</a>` : ''}
+        <button class="btn btn-ghost btn-sm" type="button" data-delbk="${b.id}">מחיקה</button></p>
+    </div></li>`;
+}
+
+function dayPanel(v) {
+  const date = CAL.sel;
+  const list = CAL.data.bookings.filter((b) => b.date === date);
+  const block = CAL.data.blocks.find((b) => b.date === date);
+  const st = CAL.data.days[date];
+  const dt = new Date(date + 'T12:00:00Z');
+  const box = $('#day');
+  box.innerHTML = `<section class="panel" style="margin-top:18px">
+    <div class="view-head sub"><h2>יום ${DAYS[dt.getUTCDay()]}, ${dateIL(date)}</h2><button class="btn btn-grass btn-sm" type="button" data-new="${date}">+ אירוע בתאריך הזה</button></div>
+    <p class="muted" style="margin:0 0 10px">באתר: <strong>${{ open: 'פנוי להזמנות', closed: 'סגור להזמנות (נעול)', full: 'מלא', past: 'לא פתוח להזמנות (עבר / קרוב מדי / רחוק מדי)' }[st] || ''}</strong></p>
+    <div class="lock-box ${block ? 'on' : ''}">
+      ${block ? `<span>🔒 התאריך נעול להזמנות${block.reason ? ` – ${esc(block.reason)}` : ''}</span><button class="btn btn-ghost btn-sm" type="button" data-unlock>ביטול הנעילה</button>`
+        : `<input class="input" id="lock-reason" placeholder="סיבה (רשות, למשל: אירוע פרטי / חג)" style="max-width:320px"><button class="btn btn-ghost btn-sm" type="button" data-lock>🔒 נעילת התאריך להזמנות</button>`}
+    </div>
+    <div id="bk-form"></div>
+    <ul class="rows" style="margin-top:12px">${list.map(bookingCard).join('') || '<li class="muted">אין אירועים בתאריך הזה.</li>'}</ul>
+  </section>`;
+  box.onclick = async (e) => {
+    const t = e.target;
+    if (t.closest('[data-lock]') || t.closest('[data-unlock]')) {
+      const r = await api('calendar/block', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date, blocked: !!t.closest('[data-lock]'), reason: $('#lock-reason')?.value || '' }) });
+      if (!r.ok) return toast(r.data.error || 'שגיאה');
+      toast(t.closest('[data-lock]') ? 'התאריך ננעל ✓' : 'הנעילה בוטלה ✓');
+      await loadCalendar();
+      return viewCalendar(v, true);
+    }
+    const n = t.closest('[data-new]');
+    if (n) return openBooking(v, null, n.dataset.new);
+    const ed = t.closest('[data-editbk]');
+    if (ed) return openBooking(v, CAL.data.bookings.find((b) => b.id === ed.dataset.editbk));
+    const c = t.closest('[data-confirm]');
+    if (c) {
+      const b = CAL.data.bookings.find((x) => x.id === c.dataset.confirm);
+      const r = await api(`bookings/${b.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, status: 'confirmed' }) });
+      if (!r.ok) return toast(r.data.error || 'שגיאה');
+      toast('האירוע אושר ✓');
+      await loadCalendar();
+      return viewCalendar(v, true);
+    }
+    const d = t.closest('[data-delbk]');
+    if (d && confirm('למחוק את האירוע מהיומן? (אפשר גם לשנות סטטוס ל"בוטל")')) {
+      const r = await api(`bookings/${d.dataset.delbk}`, { method: 'DELETE' });
+      if (!r.ok) return toast(r.data.error || 'שגיאה');
+      await loadCalendar();
+      viewCalendar(v, true);
+    }
+  };
+}
+
+/** New / edit booking form (inside the day panel). */
+async function openBooking(v, booking, date) {
+  const b = booking ? { ...booking } : { date, start: '16:00', end: '18:30', eventTypeId: S.content.eventTypes[0]?.id || '', status: 'pending', name: '', phone: '', email: '', childName: '', childAge: '', kids: '', extras: [], price: '', deposit: '', notes: '' };
+  if (CAL.sel !== b.date || !$('#bk-form')) {
+    CAL.month = b.date.slice(0, 7);
+    CAL.sel = b.date;
+    await viewCalendar(v);
+  }
+  const box = $('#bk-form');
+  const typeOf = () => S.content.eventTypes.find((t) => t.id === b.eventTypeId);
+  const extrasHTML = () => {
+    const t = typeOf();
+    const opts = [...new Set([...(t?.extras || []).map((x) => x.name), ...(b.extras || [])])];
+    return opts.length ? opts.map((n) => { const x = t?.extras?.find((e) => e.name === n); return `<label class="check"><input type="checkbox" data-extra="${esc(n)}" ${b.extras?.includes(n) ? 'checked' : ''}><span>${esc(n)}${x ? ` (${x.price} ₪${x.perKid ? ' לילד' : ''})` : ''}</span></label>`; }).join('') : '<span class="muted">לסוג האירוע הזה לא הוגדרו תוספות (ניהול ← אירועים).</span>';
+  };
+  const suggest = () => {
+    const t = typeOf();
+    if (!t) return null;
+    let sum = Number(t.priceFrom) || 0;
+    for (const n of b.extras || []) {
+      const x = t.extras?.find((e) => e.name === n);
+      if (x) sum += x.perKid ? x.price * (Number(b.kids) || 0) : x.price;
+    }
+    return sum;
+  };
+  const F = (k, label, type = 'text', extra = '') => `<label class="f-field"><span>${label}</span><input data-bk="${k}" type="${type}" value="${esc(b[k] ?? '')}" ${extra}></label>`;
+  box.innerHTML = `<form class="bk-form" novalidate>
+    <h3 style="margin:0 0 10px">${booking ? 'עריכת אירוע' : 'אירוע חדש'}</h3>
+    <div class="row-form" style="padding:0">
+      ${F('date', 'תאריך', 'date')}${F('start', 'שעת התחלה', 'time')}${F('end', 'שעת סיום', 'time')}
+      <label class="f-field"><span>סוג האירוע</span><select data-bk="eventTypeId">${S.content.eventTypes.map((t) => `<option value="${esc(t.id)}" ${t.id === b.eventTypeId ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="" ${b.eventTypeId ? '' : 'selected'}>אחר</option></select></label>
+      <label class="f-field"><span>סטטוס</span><select data-bk="status">${Object.entries(CAL.data.status).map(([k, l]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${F('name', 'שם ההורה / המזמין')}${F('phone', 'טלפון', 'tel', 'dir="ltr"')}${F('email', 'מייל', 'email', 'dir="ltr"')}
+      ${F('childName', 'שם החוגג/ת')}${F('childAge', 'גיל')}${F('kids', 'מספר ילדים', 'number', 'min="0"')}
+      <div class="f-field wide"><span>תוספות</span><div class="extras" id="bk-extras">${extrasHTML()}</div></div>
+      <label class="f-field"><span>מחיר (₪)</span><input data-bk="price" type="number" min="0" value="${b.price ?? ''}"><small class="muted" id="bk-sug"></small></label>
+      ${F('deposit', 'מקדמה ששולמה (₪)', 'number', 'min="0"')}
+      <label class="f-field wide"><span>הערות (אלרגיות, עוגה, בקשות…)</span><textarea data-bk="notes" rows="3">${esc(b.notes || '')}</textarea></label>
+    </div>
+    <p class="alert" id="bk-err" role="alert" hidden></p>
+    <p style="display:flex;gap:8px"><button class="btn" type="submit">שמירה ביומן</button><button class="btn btn-ghost" type="button" data-cancelbk>ביטול</button></p>
+  </form>`;
+  const sug = () => { const x = suggest(); $('#bk-sug').innerHTML = x != null ? `מחיר מחושב: ${x} ₪ <button type="button" class="btn btn-ghost btn-sm" data-usesug>להשתמש</button>` : ''; };
+  sug();
+  const form = $('form', box);
+  form.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.bk) b[el.dataset.bk] = el.value;
+    if (el.dataset.extra !== undefined) b.extras = [...form.querySelectorAll('[data-extra]:checked')].map((x) => x.dataset.extra);
+    if (el.dataset.bk === 'eventTypeId') $('#bk-extras').innerHTML = extrasHTML();
+    sug();
+  });
+  form.addEventListener('click', (e) => {
+    if (e.target.closest('[data-cancelbk]')) box.innerHTML = '';
+    if (e.target.closest('[data-usesug]')) { b.price = suggest(); form.querySelector('[data-bk=price]').value = b.price; }
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api(`bookings${booking ? '/' + booking.id : ''}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    if (!r.ok) {
+      const err = $('#bk-err');
+      err.hidden = false;
+      err.textContent = r.data.error || 'שגיאה';
+      return;
+    }
+    toast('נשמר ביומן ✓');
+    CAL.month = r.data.booking.date.slice(0, 7);
+    CAL.sel = r.data.booking.date;
+    await loadCalendar();
+    viewCalendar(v, true);
+  });
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  form.querySelector('[data-bk=name]').focus({ preventScroll: true });
+}

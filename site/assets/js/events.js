@@ -13,9 +13,14 @@ $('#types').innerHTML = (c?.eventTypes || []).map((e) => {
       <p class="muted" style="margin:0">${esc(e.short || '')}</p>
       <div class="chips">${e.duration ? `<span class="chip">⏱ ${esc(e.duration)}</span>` : ''}${e.kids ? `<span class="chip">👧 ${esc(e.kids)}</span>` : ''}</div>
       ${e.includes?.length ? `<ul class="checks">${e.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${e.extras?.length ? `<p class="extras-title">תוספות אפשריות</p><ul class="extras-list">${e.extras.map((x) => `<li><span>${esc(x.name)}</span><span>${x.price} ₪${x.perKid ? ' לילד' : ''}</span></li>`).join('')}</ul>` : ''}
       <p class="price">${e.priceFrom != null && e.priceFrom !== '' ? `החל מ-${fmt(e.priceFrom)}` : 'מחיר בהתאמה אישית'}</p>
     </div></article>`;
 }).join('') || '<p class="empty">בקרוב</p>';
+import('./availability.js').then((m) => m.availabilityCalendar($('#avail'), (d) => {
+  $('#form').pickDate?.(d);
+  $('#book').scrollIntoView({ behavior: 'smooth' });
+}));
 if (c) {
   const topic = c.topics.find((t) => t.name.includes('אירוע')) || c.topics[0];
   renderForm($('#form'), { topics: c.topics, topicId: topic?.id, lockTopic: true, eventTypes: c.eventTypes, page: 'events', submitLabel: 'שליחת בקשה לאירוע' });

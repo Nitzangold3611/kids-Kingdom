@@ -43,8 +43,8 @@ async function home() {
     <details class="panel" id="new-box" style="margin-top:14px"><summary><strong>+ לקוח חדש – פתיחת כרטיסייה (אחרי תשלום)</strong></summary>
       <form id="new" class="form" novalidate style="margin-top:12px">
         <div class="row">
-          <label class="f-field"><span>שם ההורה</span><input id="n-name" autocomplete="off" maxlength="60" required></label>
-          <label class="f-field"><span>טלפון נייד</span><input id="n-phone" type="tel" inputmode="tel" maxlength="13" dir="ltr" style="text-align:right" required></label>
+          <label class="f-field"><span>שם ההורה</span><input id="n-name" autocomplete="off" maxlength="60" required placeholder="שם פרטי ומשפחה"></label>
+          <label class="f-field"><span>טלפון נייד</span><input id="n-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="off" dir="ltr" style="text-align:right" required placeholder="05X-XXXXXXX"></label>
         </div>
         <label class="f-field"><span>סוג כרטיסייה</span><select id="n-type">${types.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} – ${t.price} ₪</option>`).join('')}</select></label>
         <p class="alert" id="n-err" role="alert" hidden></p>
@@ -57,7 +57,8 @@ async function home() {
   $('#scan').onclick = scan;
   $('#find').onsubmit = async (e) => {
     e.preventDefault();
-    const q = $('#q').value.replace(/[\s-]/g, '');
+    let q = $('#q').value.replace(/\D/g, '');
+    if (q.startsWith('972')) q = '0' + q.slice(3).replace(/^0/, '');
     if (!/^\d+$/.test(q)) return showResult(null, 'מקלידים מספר טלפון או מספר כרטיסייה');
     const r = await api(`register/find?${q.length >= 9 ? 'phone' : 'short'}=${q}`);
     r.ok ? showResult(r.data.card) : showResult(null, r.data.error);

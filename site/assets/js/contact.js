@@ -1,4 +1,4 @@
-import { initLayout, $, esc, ICONS, waLink, telLink, navButton, pageHero } from './common.js';
+import { initLayout, $, esc, ICONS, waLink, telLink, mapBlock, pageHero } from './common.js';
 import { renderForm } from './form.js';
 
 const c = await initLayout();
@@ -15,6 +15,6 @@ if (c) {
     </ul>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
       ${s.whatsapp ? `<a class="btn btn-wa" href="${waLink(s)}" target="_blank" rel="noopener">${ICONS.whatsapp}וואטסאפ</a>` : ''}
-      ${s.address ? navButton('ניווט') : ''}
-    </div>`;
+    </div>
+    <div style="margin-top:16px">${mapBlock(s, 240)}</div>`;
 }

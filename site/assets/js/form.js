@@ -22,18 +22,44 @@ export function renderForm(root, o) {
     <label class="f-field"><span>מייל</span><input name="email" type="email" autocomplete="email" dir="ltr" style="text-align:right" maxlength="120"></label>
     ${o.eventTypes ? `<div class="row">
       <label class="f-field"><span>סוג האירוע</span><select name="eventType"><option value="">לא בטוחים עדיין</option>${o.eventTypes.map((e) => `<option>${esc(e.name)}</option>`).join('')}</select></label>
-      <label class="f-field"><span>תאריך מבוקש</span><input name="eventDate" type="date"></label>
+      <label class="f-field"><span>תאריך מבוקש</span><input name="eventDate" type="date"><span class="date-msg" role="status" aria-live="polite"></span></label>
       <label class="f-field"><span>מספר ילדים משוער</span><input name="kids" type="number" min="1" max="200" inputmode="numeric"></label>
-    </div>` : ''}
+    </div>
+    <div class="f-field" id="${id('extras')}" hidden><span>תוספות שמעניינות אותנו</span><div class="extras"></div></div>` : ''}
     ${o.eventTypes || o.childAge ? `<label class="f-field"><span>גיל הילד/ה</span><input name="childAge" maxlength="20"></label>` : ''}
     <label class="f-field"><span>הודעה</span><textarea name="message" rows="4" maxlength="3000"></textarea></label>
     <label class="check"><input type="checkbox" name="consent"><span>קראתי ואני מסכים/ה ל<a href="/terms">מדיניות הפרטיות</a>. הפרטים ישמשו לחזרה אליי בלבד.</span></label>
     <div><button class="btn" type="submit" style="font-size:1.1rem">${esc(o.submitLabel || 'שליחה')}</button></div>
   </form>`;
   const form = $('form', root);
+  if (o.eventTypes) {
+    const box = $(`#${id('extras')}`, root);
+    const drawExtras = () => {
+      const t = o.eventTypes.find((x) => x.name === form.eventType.value);
+      const list = t?.extras || [];
+      box.hidden = !list.length;
+      $('.extras', box).innerHTML = list.map((x) => `<label class="check"><input type="checkbox" name="extras" value="${esc(x.name)}"><span>${esc(x.name)} <small class="muted">${x.price} ₪${x.perKid ? ' לילד' : ''}</small></span></label>`).join('');
+    };
+    form.eventType.addEventListener('change', drawExtras);
+    const msg = $('.date-msg', form);
+    form.eventDate.addEventListener('change', async () => {
+      const d = form.eventDate.value;
+      msg.textContent = '';
+      msg.className = 'date-msg';
+      form.eventDate.removeAttribute('aria-invalid');
+      if (!d) return;
+      const r = await fetch(`/api/availability?date=${d}`).then((x) => x.json()).catch(() => null);
+      if (!r) return;
+      if (r.status === 'open') { msg.textContent = '✓ התאריך פנוי להזמנה'; msg.classList.add('ok'); }
+      else { msg.textContent = r.message; msg.classList.add('bad'); form.eventDate.setAttribute('aria-invalid', 'true'); }
+    });
+    /** called by the availability calendar */
+    root.pickDate = (d) => { form.eventDate.value = d; form.eventDate.dispatchEvent(new Event('change')); };
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = Object.fromEntries(new FormData(form));
+    fd.extras = [...form.querySelectorAll('input[name=extras]:checked')].map((x) => x.value);
     fd.consent = form.consent.checked;
     fd.page = o.page;
     form.querySelectorAll('.f-err').forEach((x) => x.remove());

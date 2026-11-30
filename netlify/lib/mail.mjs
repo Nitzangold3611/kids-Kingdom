@@ -3,15 +3,15 @@
 import { getEnvVar } from './auth.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const LABELS = { topic: 'נושא', name: 'שם', phone: 'טלפון', email: 'מייל', eventType: 'סוג אירוע', eventDate: 'תאריך מבוקש', kids: 'מספר ילדים', childAge: 'גיל', message: 'הודעה' };
+const LABELS = { topic: 'נושא', name: 'שם', phone: 'טלפון', email: 'מייל', eventType: 'סוג אירוע', eventDate: 'תאריך מבוקש', kids: 'מספר ילדים', childAge: 'גיל', extras: 'תוספות', message: 'הודעה' };
 
 export async function notifyInquiry(to, inq, siteName) {
   const key = getEnvVar('BREVO_API_KEY');
   const from = getEnvVar('MAIL_FROM');
   if (!key || !from || !to) return false;
   const html = `<div dir="rtl" style="font-family:Arial,sans-serif">${Object.entries(LABELS)
-    .filter(([k]) => inq[k])
-    .map(([k, l]) => `<p><b>${l}:</b> ${esc(inq[k])}</p>`)
+    .filter(([k]) => (Array.isArray(inq[k]) ? inq[k].length : inq[k]))
+    .map(([k, l]) => `<p><b>${l}:</b> ${esc(Array.isArray(inq[k]) ? inq[k].join(', ') : inq[k])}</p>`)
     .join('')}</div>`;
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',

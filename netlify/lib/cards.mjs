@@ -9,7 +9,14 @@ import { dataStore } from './store.mjs';
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newToken = () => [...crypto.randomBytes(16)].map((b) => ALPHABET[b % ALPHABET.length]).join('');
 export const TOKEN_RE = /^[a-zA-Z0-9]{16}$/;
-export const cleanPhone = (p) => String(p || '').replace(/[^\d]/g, '');
+/** Any common way of typing an Israeli number → 05XXXXXXXX (050-1234567, +972 50…, 972501234567, 00972…). */
+export function cleanPhone(p) {
+  let d = String(p || '').replace(/[^\d]/g, '');
+  if (d.startsWith('00972')) d = d.slice(2);
+  if (d.startsWith('9720')) d = d.slice(3);
+  else if (d.startsWith('972')) d = '0' + d.slice(3);
+  return d;
+}
 const UNDO_MS = 15 * 60e3;
 
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });

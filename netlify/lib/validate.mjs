@@ -33,6 +33,7 @@ export function validateContent(c) {
   (c.eventTypes || []).forEach((x) => {
     if (!str(x.name) || !x.name.trim()) e.push('סוג אירוע בלי שם');
     if (x.priceFrom != null && !(Number(x.priceFrom) >= 0)) e.push(`אירוע "${x.name}": מחיר לא תקין`);
+    (x.extras || []).forEach((ex) => { if (!ex.name || !(Number(ex.price) >= 0)) e.push(`אירוע "${x.name}": תוספת לא תקינה ("${ex.name || ''}")`); });
   });
 
   const catIds = new Set((c.menu?.categories || []).map((x) => x.id));
@@ -49,6 +50,8 @@ export function validateContent(c) {
     if (!(Number(x.validMonths) > 0)) e.push(`"${x.name}": תוקף לא תקין`);
   });
 
+  const r = c.eventRules || {};
+  if (r.maxPerDay != null && !(Number(r.maxPerDay) >= 1)) e.push('יומן: מספר אירועים ביום חייב להיות לפחות 1');
   for (const k of ['afterschool', 'about']) if (!c.pages?.[k]?.title) e.push(`עמוד ${k === 'about' ? 'אודות' : 'צהרון'}: חסרה כותרת`);
   return e;
 }

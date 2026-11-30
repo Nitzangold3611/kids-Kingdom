@@ -20,7 +20,7 @@
    "tiktok": ""
   },
   "bgEnabled": true,
-  "bgImage": "",
+  "bgImage": "/assets/img/playground-real.webp",
   "bgVeil": 60
  },
  "hours": [
@@ -144,7 +144,26 @@
    "image": "",
    "color": "magenta",
    "active": true,
-   "order": 1
+   "order": 1,
+   "extras": [
+    {
+     "name": "דמות מחופשת",
+     "price": 250
+    },
+    {
+     "name": "צלם לאירוע",
+     "price": 450
+    },
+    {
+     "name": "עוגת יום הולדת",
+     "price": 180
+    },
+    {
+     "name": "שקיות הפתעה לילדים",
+     "price": 15,
+     "perKid": true
+    }
+   ]
   },
   {
    "id": "e2",
@@ -161,7 +180,17 @@
    "image": "",
    "color": "sky",
    "active": true,
-   "order": 2
+   "order": 2,
+   "extras": [
+    {
+     "name": "כיבוד מורחב",
+     "price": 300
+    },
+    {
+     "name": "הפעלת קוסם",
+     "price": 400
+    }
+   ]
   },
   {
    "id": "e3",
@@ -178,7 +207,8 @@
    "image": "",
    "color": "grass",
    "active": true,
-   "order": 3
+   "order": 3,
+   "extras": []
   }
  ],
  "pages": {
@@ -374,5 +404,10 @@
    "active": true,
    "order": 2
   }
- ]
+ ],
+ "eventRules": {
+  "maxPerDay": 2,
+  "minDaysAhead": 2,
+  "maxMonthsAhead": 6
+ }
 }

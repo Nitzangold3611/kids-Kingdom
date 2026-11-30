@@ -124,33 +124,47 @@ export function navLinks(s) {
   return { waze: s.wazeUrl || `https://waze.com/ul?q=${q}&navigate=yes`, google: s.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${q}`, apple: `https://maps.apple.com/?q=${q}` };
 }
 
-/** "How to get here" dialog: map + Waze / Google Maps (+ Apple Maps on Apple devices). */
+/** Navigation-apps chooser (opened by tapping a map). */
 export function openNavDialog(s) {
   $('dialog.nav-dialog')?.remove();
   const l = navLinks(s);
+  const q = encodeURIComponent(s.address || '');
   const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+  const apps = [
+    ['Waze', l.waze, '#33ccff', 'ניווט ברכב'],
+    ['Google Maps', l.google, '#34a853', 'ניווט ברכב או בהליכה'],
+    ...(apple ? [['Apple Maps', l.apple, '#111', 'המפות של אייפון']] : []),
+    ['תחבורה ציבורית', `https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=transit`, '#4a63b5', 'מסלול באוטובוס / רכבת (Google)'],
+  ];
   const d = document.createElement('dialog');
   d.className = 'nav-dialog';
   d.setAttribute('aria-labelledby', 'nav-title');
   d.innerHTML = `
-    <div class="dlg-head"><h2 id="nav-title">ניווט אלינו</h2><button class="icon-btn" type="button" data-close aria-label="סגירה">${ICONS.close}</button></div>
-    <iframe class="nav-map" title="מפה: ${esc(s.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed"></iframe>
+    <div class="dlg-head"><h2 id="nav-title">איך לנווט?</h2><button class="icon-btn" type="button" data-close aria-label="סגירה">${ICONS.close}</button></div>
     <div class="dlg-body">
-      <p class="addr">${esc(s.address)}</p>
+      <p class="addr">${ICONS.pin}${esc(s.address)}</p>
       ${s.parkingNote ? `<p class="muted" style="margin:4px 0 0">${esc(s.parkingNote)}</p>` : ''}
-      <div class="nav-apps">
-        <a class="btn" style="background:#33ccff;color:var(--ink)" href="${l.waze}" target="_blank" rel="noopener">Waze</a>
-        <a class="btn btn-grass" href="${l.google}" target="_blank" rel="noopener">Google Maps</a>
-        ${apple ? `<a class="btn btn-ghost" style="grid-column:1/-1" href="${l.apple}" target="_blank" rel="noopener">Apple Maps</a>` : ''}
-      </div>
+      <ul class="nav-apps">${apps.map(([n, href, c, sub]) => `<li><a href="${href}" target="_blank" rel="noopener"><span class="app-dot" style="background:${c}">${ICONS.nav}</span><span><strong>${n}</strong><small>${sub}</small></span></a></li>`).join('')}</ul>
+      <button type="button" class="btn btn-ghost" data-copyaddr style="width:100%;margin-top:10px">העתקת הכתובת</button>
     </div>`;
   document.body.append(d);
   $('[data-close]', d).addEventListener('click', () => d.close());
-  d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+  $('[data-copyaddr]', d).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(s.address); toast('הכתובת הועתקה'); } catch { toast(s.address); }
+  });
+  d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('.nav-apps a')) d.close(); });
   d.addEventListener('close', () => d.remove());
   d.showModal();
 }
-export const navButton = (label = 'איך מגיעים?', cls = 'btn btn-sky') => `<button type="button" class="${cls}" data-nav>${ICONS.nav}${esc(label)}</button>`;
+
+/** Map of the address; tapping it opens the navigation-apps chooser. */
+export function mapBlock(s, height = 220) {
+  if (!s.address) return '';
+  return `<div class="map-box" style="height:${height}px">
+      <iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed" title="מפה: ${esc(s.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" aria-hidden="true"></iframe>
+      <button type="button" class="map-open" data-nav aria-label="ניווט אל ${esc(s.address)} – בחירת אפליקציית ניווט"><span class="map-cta">${ICONS.nav}ניווט אלינו</span></button>
+    </div>`;
+}
 
 let toastTimer;
 export function toast(msg) {
@@ -226,7 +240,7 @@ function footer(c) {
           ${s.phone ? `<li><a href="${telLink(s.phone)}">${ICONS.phone}<span dir="ltr">${esc(s.phone)}</span></a></li>` : ''}
           ${s.email ? `<li><a href="mailto:${esc(s.email)}">${ICONS.mail}${esc(s.email)}</a></li>` : ''}
         </ul>
-        ${s.address ? navButton('ניווט', 'btn btn-white') : ''}
+        ${mapBlock(s, 190)}
         ${soc.length ? `<div style="display:flex;gap:10px;margin-top:16px">${soc.map(([k, u]) => `<a class="icon-btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${names[k] || k} (נפתח בחלון חדש)">${ICONS[k] || ''}</a>`).join('')}</div>` : ''}
         <ul class="foot-links">
           ${NAV.slice(1).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}
