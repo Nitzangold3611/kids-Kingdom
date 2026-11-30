@@ -20,6 +20,15 @@ export function availabilityCalendar(root, onPick) {
       root.innerHTML = '<p class="muted">לא הצלחנו לטעון את היומן. אפשר לשלוח בקשה עם תאריך ונחזור אליכם.</p>';
       return;
     }
+    // first load: skip ahead to the first month that has a free date (e.g. at the end of a month)
+    if (!draw.moved && !Object.values(data.days).includes('open') && month < data.rules.last.slice(0, 7)) {
+      draw.moved = true;
+      m += 1;
+      if (m === 13) { m = 1; y++; }
+      start.y = y; start.m = m;
+      return draw();
+    }
+    draw.moved = true;
     const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
     const isStart = y === start.y && m === start.m;
     const lastAllowed = data.rules.last.slice(0, 7);
