@@ -3,7 +3,7 @@
 > עבודה בענף `dev` → אתר הבדיקות של Netlify (branch deploy, נתונים נפרדים). עלייה ל-`main` ופריסה רק באישור של ניצן.
 
 ## v0.1.1 – בענף dev
-- תיקון בנייה ב-Netlify: פקודת build מפורשת (במקום פקודת Next.js שנשמרה בהגדרות האתר)
+- תיקון בנייה ב-Netlify: כיבוי תוסף Next.js שהותקן לאתר בפריסה הראשונה (NETLIFY_NEXT_PLUGIN_SKIP) + פקודת build מפורשת
 
 ## v0.1.0 – בענף dev
 - מעבר לשיטה של Parco: אתר סטטי + Netlify Functions + Netlify Blobs (במקום Next.js + Supabase)

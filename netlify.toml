@@ -4,6 +4,11 @@
   # static site – nothing to build (overrides the Next.js build command Netlify saved at setup)
   command = "echo static site - no build step"
 
+[build.environment]
+  NODE_VERSION = "22"
+  # Netlify installed its Next.js plugin when the first (Next.js) version was deployed; this site is static now.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+
 [functions]
   node_bundler = "esbuild"
 
