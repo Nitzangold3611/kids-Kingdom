@@ -341,14 +341,13 @@ export function promoCard(p, s) {
     </div></article>`;
 }
 
-/** Entry pop-up: the first promotion marked "popup" that is valid today – at most once a day per browser. */
+/** Entry pop-up: the first promotion marked "popup" that is active – once per visit (sessionStorage: shown again in a new tab/visit, not on every page). */
 function promoPopup(c) {
   if (/^\/(admin|register|k\/)/.test(location.pathname)) return;
   const p = (c.promotions || []).find((x) => x.popup);
   if (!p) return;
   const key = `kk-promo-${p.id}`;
-  const today = israelNow().date;
-  try { if (localStorage.getItem(key) === today) return; } catch {}
+  try { if (sessionStorage.getItem(key)) return; } catch {}
   setTimeout(() => {
     if (document.querySelector('dialog[open]')) return;
     const d = document.createElement('dialog');
@@ -368,7 +367,7 @@ function promoPopup(c) {
     const close = () => d.close();
     d.querySelector('[data-close]').addEventListener('click', close);
     d.addEventListener('click', (ev) => { if (ev.target === d || ev.target.closest('.pp-actions a')) close(); });
-    d.addEventListener('close', () => { d.remove(); try { localStorage.setItem(key, today); } catch {} });
+    d.addEventListener('close', () => { d.remove(); try { sessionStorage.setItem(key, '1'); } catch {} });
     d.showModal();
   }, 1200);
 }
