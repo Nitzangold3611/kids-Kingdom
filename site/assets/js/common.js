@@ -259,7 +259,7 @@ function footer(c) {
 const WA_BY_PAGE = { '/events': 'היי, אשמח לפרטים על אירוע / יום הולדת', '/afterschool': 'היי, אשמח לפרטים על הצהרון', '/punch-card': 'היי, אשמח לפרטים על הכרטיסייה' };
 
 /** Playground picture behind the page that moves slower than the content while scrolling (parallax). */
-const DEFAULT_BG = '/assets/img/playground-bg.svg';
+const DEFAULT_BG = '/assets/img/playground-real.webp';
 function parallaxBackground(s) {
   if (s.bgEnabled === false || document.body.dataset.noBg !== undefined) return;
   const layer = document.createElement('div');
