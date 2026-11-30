@@ -40,25 +40,48 @@ export function balloonSVG(color, used, i) {
     <ellipse cx="14" cy="12" rx="3.5" ry="6" fill="#fff" opacity=".45" transform="rotate(-20 14 12)"/></svg>`;
 }
 
-/** Remaining entries as balloons + count + expiry. */
-export function entriesHTML(c) {
+/** One wrapped candy. used = empty, opened wrapper (faded, with a tick). */
+export function candySVG(color, used, i) {
+  const id = `cg${i}`;
+  if (used)
+    return `<svg viewBox="0 0 72 44" aria-hidden="true">
+      <path d="M6 10 L20 18 L20 26 L6 34 L10 22 Z" fill="${color}" opacity=".22"/><path d="M66 10 L52 18 L52 26 L66 34 L62 22 Z" fill="${color}" opacity=".22"/>
+      <path d="M20 18 Q36 6 52 18 L52 26 Q36 38 20 26 Z" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="4 3" opacity=".55"/>
+      <circle cx="36" cy="22" r="9" fill="#fff" stroke="${color}" stroke-width="2"/><path d="m31.5 22 3 3 6-6" stroke="${color}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 72 44" aria-hidden="true"><defs><clipPath id="${id}"><ellipse cx="36" cy="22" rx="17" ry="14"/></clipPath></defs>
+    <path d="M20 22 L4 8 Q2 22 4 36 Z" fill="${color}"/><path d="M52 22 L68 8 Q70 22 68 36 Z" fill="${color}"/>
+    <path d="M20 22 L8 14 M20 22 L7 22 M20 22 L8 30 M52 22 L64 14 M52 22 L65 22 M52 22 L64 30" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/>
+    <ellipse cx="36" cy="22" rx="17" ry="14" fill="${color}"/>
+    <g clip-path="url(#${id})" stroke="#fff" stroke-width="4" stroke-opacity=".7" fill="none"><path d="M18 34 L40 4"/><path d="M28 40 L50 10"/><path d="M38 44 L60 14"/></g>
+    <ellipse cx="29" cy="15" rx="5" ry="3" fill="#fff" opacity=".55" transform="rotate(-25 29 15)"/>
+    <circle cx="20" cy="22" r="2.2" fill="${color}" stroke="#fff" stroke-opacity=".6"/><circle cx="52" cy="22" r="2.2" fill="${color}" stroke="#fff" stroke-opacity=".6"/></svg>`;
+}
+
+const STYLES = {
+  candy: { draw: candySVG, free: '🍬 כניסה פנויה', used: '✔ סוכריה שנאכלה = כניסה שנוצלה' },
+  balloon: { draw: balloonSVG, free: '🎈 כניסה פנויה', used: '✔ בלון שהתפוצץ = כניסה שנוצלה' },
+};
+
+/** Remaining entries as candies / balloons + count + expiry. style: 'candy' (default) | 'balloon' */
+export function entriesHTML(c, style = 'candy') {
+  const S = STYLES[style] || STYLES.candy;
   const used = Math.max(0, c.total - c.remaining);
   const shown = Math.min(c.total, 30);
   const usedShown = Math.min(used, shown);
   return `<div class="pc-sun" role="img" aria-label="נשארו ${c.remaining} כניסות מתוך ${c.total}">
       <span class="num">${c.remaining}</span><span class="of">מתוך ${c.total}</span><span class="lbl">${c.remaining === 1 ? 'כניסה נשארה' : 'כניסות נשארו'}</span></div>
-    <div class="pc-balloons" aria-hidden="true">
-      ${Array.from({ length: shown }, (_, i) => `<span class="pc-b ${i < usedShown ? 'used' : ''}" style="--d:${(i % 5) * 0.15}s">${balloonSVG(BALLOON_COLORS[i % BALLOON_COLORS.length], i < usedShown, i)}</span>`).join('')}
+    <div class="pc-balloons pc-${style === 'balloon' ? 'balloon' : 'candy'}" aria-hidden="true">
+      ${Array.from({ length: shown }, (_, i) => `<span class="pc-b ${i < usedShown ? 'used' : ''}" style="--d:${(i % 5) * 0.15}s">${S.draw(BALLOON_COLORS[i % BALLOON_COLORS.length], i < usedShown, i)}</span>`).join('')}
     </div>
     ${c.total > 30 ? `<p class="muted" style="margin:0">ועוד ${c.total - 30} כניסות</p>` : ''}
-    <p class="pc-legend"><span>🎈 כניסה פנויה</span><span>✔ כניסה שנוצלה</span></p>
+    <p class="pc-legend"><span>${S.free}</span><span>${S.used}</span></p>
     ${c.expires ? `<p class="pc-exp ${c.expired ? 'bad' : ''}">${c.expired ? '⏰ פג תוקף ב-' : '⏳ בתוקף עד '}${dateIL(c.expires)}</p>` : ''}`;
 }
 
 const when = (iso) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const historyHTML = (list) =>
   list?.length
-    ? `<ul class="pc-hist">${list.map((h) => `<li><span>${h.type === 'use' ? `🎈 כניסה${h.n > 1 ? ` של ${h.n} ילדים` : ''}` : `🎁 נטענו ${h.n} כניסות${h.typeName ? ` (${esc(h.typeName)})` : ''}`}</span><time>${when(h.at)}</time></li>`).join('')}</ul>`
+    ? `<ul class="pc-hist">${list.map((h) => `<li><span>${h.type === 'use' ? `🎉 כניסה${h.n > 1 ? ` של ${h.n} ילדים` : ''}` : `🎁 נטענו ${h.n} כניסות${h.typeName ? ` (${esc(h.typeName)})` : ''}`}</span><time>${when(h.at)}</time></li>`).join('')}</ul>`
     : '<p class="muted">עוד אין כניסות.</p>';
 
 /** Staff panel inside `root` for a card (from the register API). onChange(newData) after each action. */

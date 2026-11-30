@@ -420,6 +420,11 @@ function viewSettings(v) {
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-real.webp">צילום המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
         <label class="f-field"><span>שכבת הבהרה מעל התמונה (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
       </div></section>
+    <section class="panel"><h2>עיצוב הכרטיסייה הדיגיטלית</h2>
+      <p class="muted">איך מוצגות הכניסות בכרטיסייה של הלקוח ובקופה.</p>
+      <div class="row-form"><label class="f-field"><span>כל כניסה היא</span><select data-f="cardStyle">
+        <option value="candy" ${(s.cardStyle || 'candy') === 'candy' ? 'selected' : ''}>🍬 סוכריה (נאכלת כשמנצלים)</option>
+        <option value="balloon" ${s.cardStyle === 'balloon' ? 'selected' : ''}>🎈 בלון (מתפוצץ כשמנצלים)</option></select></label></div></section>
     <section class="panel"><h2>התקשרות ורשתות</h2><div class="row-form">
       ${F('phone', 'טלפון', 'ltr')}${F('email', 'מייל', 'ltr')}${F('whatsapp', 'מספר וואטסאפ', 'ltr')}
       <label class="f-field wide"><span>הודעת פתיחה בוואטסאפ</span><input data-f="whatsappMessage" value="${esc(s.whatsappMessage || '')}"></label>
@@ -586,7 +591,7 @@ async function viewCards(v) {
     $('#clist').innerHTML = list.length ? `<ul class="rows">${list.map((c) => `<li class="row-item ${S.edit === c.token ? 'editing' : ''}">
       <div class="row-head"><span class="badge" style="background:${c.expired ? '#ccc' : c.remaining ? 'var(--grass)' : 'var(--sun)'}">${c.remaining}/${c.total}</span>
         <button type="button" class="row-title" data-card="${c.token}"><strong>${esc(c.name)} · <span dir="ltr">${esc(c.phone)}</span></strong><small>#${esc(c.short)} · ${c.expires ? `תוקף ${dateIL(c.expires)}` : ''}${c.expired ? ' (פג)' : ''}${c.lastVisit ? ` · ביקור אחרון ${new Date(c.lastVisit).toLocaleDateString('he-IL')}` : ''}</small></button></div>
-      ${S.edit === c.token ? `<div class="inq" style="text-align:center">${entriesHTML(c)}
+      ${S.edit === c.token ? `<div class="inq" style="text-align:center">${entriesHTML(c, S.content.settings.cardStyle || 'candy')}
         <div class="row-form" style="text-align:start"><label class="f-field"><span>תיקון ידני – כניסות שנשארו</span><input type="number" min="0" data-rem value="${c.remaining}"></label>
           <label class="f-field"><span>תוקף</span><input type="date" data-exp value="${esc(c.expires || '')}"></label>
           <label class="f-field wide"><span>הערה לתיקון</span><input data-adjnote></label></div>

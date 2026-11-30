@@ -3,7 +3,8 @@
 import { initLayout, $, esc } from './common.js';
 import { qrSVG, entriesHTML, historyHTML, staffPanel } from './card-ui.js';
 
-await initLayout();
+const site = await initLayout();
+const cardStyle = site?.settings?.cardStyle || 'candy';
 const root = $('#card');
 const token = location.pathname.split('/').filter(Boolean).pop();
 const link = `${location.origin}/k/${token}`;
@@ -36,7 +37,7 @@ async function load() {
         <p class="muted" style="font-size:.9rem">שמרו את הקישור לעמוד הזה (או הוסיפו אותו למסך הבית) כדי להגיע לכרטיסייה מהר. <a href="/terms">תקנון</a></p></section>`;
     $('#pc-qr').innerHTML = await qrSVG(link, 170);
   }
-  $('#pc-entries').innerHTML = entriesHTML(c);
+  $('#pc-entries').innerHTML = entriesHTML(c, cardStyle);
   $('#pc-hist').innerHTML = historyHTML(c.history);
   if (staff) await loadStaff();
   clearTimeout(timer);

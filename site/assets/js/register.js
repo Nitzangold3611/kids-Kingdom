@@ -1,10 +1,12 @@
 // Register screen (/register) – for the playground's phone/tablet: scan a customer's card, use entries,
 // load a new card after payment, find a card by phone / number, open a card for a new customer.
-import { $, esc, toast } from './common.js';
+import { $, esc, toast, getContent } from './common.js';
 import { staffPanel, entriesHTML } from './card-ui.js';
 
 const root = $('#reg');
 let types = [];
+let cardStyle = 'candy';
+getContent().then((c) => { cardStyle = c.settings?.cardStyle || 'candy'; }).catch(() => {});
 const api = async (path, opts = {}) => {
   const res = await fetch(`/api/admin/${path}`, { cache: 'no-store', ...opts, headers: { 'Content-Type': 'application/json' } });
   return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
@@ -89,7 +91,7 @@ function showResult(card, error, justOpened = false) {
   const link = `${location.origin}/k/${card.token}`;
   const msg = `היי ${card.name}, זו הכרטיסייה הדיגיטלית שלך בממלכת הילדים 👑\n${link}\nשמרו את הקישור – ומציגים את הקוד בכל כניסה.`;
   const wa = `https://wa.me/972${card.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
-  box.innerHTML = `<section class="panel" style="text-align:center">${entriesHTML(card)}
+  box.innerHTML = `<section class="panel" style="text-align:center">${entriesHTML(card, cardStyle)}
       <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:0">
         <a class="btn ${justOpened ? 'btn-wa' : 'btn-ghost'} btn-sm" href="${wa}" target="_blank" rel="noopener">שליחת הקישור ללקוח בוואטסאפ</a>
         <a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank" rel="noopener">פתיחת הכרטיסייה</a></p></section>

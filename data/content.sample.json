@@ -21,7 +21,8 @@
   },
   "bgEnabled": true,
   "bgImage": "/assets/img/playground-real.webp",
-  "bgVeil": 60
+  "bgVeil": 60,
+  "cardStyle": "candy"
  },
  "hours": [
   {

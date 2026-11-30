@@ -275,6 +275,10 @@ body.has-bg .hero, body.has-bg .confetti:not(.page-hero *) { background-image: n
 .pc-b { display: block; animation: bob 3.2s ease-in-out infinite; animation-delay: var(--d); }
 .pc-b svg { width: 100%; height: auto; max-height: 74px; display: block; filter: drop-shadow(0 3px 2px rgb(0 0 0 / .12)); }
 .pc-b.used { animation: none; }
+.pc-candy { grid-template-columns: repeat(5, 1fr); gap: 10px 2px; }
+.pc-candy .pc-b { animation-name: wiggle; }
+.pc-candy .pc-b svg { max-height: 48px; }
+@keyframes wiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.04); } }
 .pc-b.used svg { filter: none; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
 .pc-legend { display: flex; justify-content: center; gap: 16px; font-size: .82rem; color: var(--muted); margin: 6px 0 0; }
