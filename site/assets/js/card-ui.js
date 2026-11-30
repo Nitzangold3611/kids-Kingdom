@@ -26,23 +26,39 @@ export async function qrSVG(text, size = 230) {
 
 export const dateIL = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 
-/** Remaining entries + circles of the current card (used ones filled). */
+const BALLOON_COLORS = ['#e8399f', '#f03e3e', '#ff8a2a', '#f7cf2f', '#7cc04a', '#22b8cf', '#4a63b5', '#9b5de5', '#ff7ac0', '#22a35a'];
+
+/** One balloon. used = popped (faded, with a tick). */
+export function balloonSVG(color, used, i) {
+  const sway = (i % 2 ? 1 : -1) * 6;
+  if (used)
+    return `<svg viewBox="0 0 40 64" aria-hidden="true"><path d="M20 40 q${sway / 2} 10 0 22" stroke="#c9c0d3" stroke-width="1.5" fill="none"/>
+      <path d="M8 22 l4 -6 l3 5 l5 -8 l4 8 l5 -6 l3 7" stroke="${color}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+      <circle cx="20" cy="27" r="9" fill="#fff" stroke="${color}" stroke-width="2" opacity=".9"/><path d="m15.5 27 3 3 6-6" stroke="${color}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 40 64" aria-hidden="true"><path d="M20 41 q${sway} 9 0 22" stroke="#9b90ad" stroke-width="1.5" fill="none"/>
+    <ellipse cx="20" cy="20" rx="15" ry="18" fill="${color}"/><path d="M17 37.5 h6 l-3 4 z" fill="${color}"/>
+    <ellipse cx="14" cy="12" rx="3.5" ry="6" fill="#fff" opacity=".45" transform="rotate(-20 14 12)"/></svg>`;
+}
+
+/** Remaining entries as balloons + count + expiry. */
 export function entriesHTML(c) {
   const used = Math.max(0, c.total - c.remaining);
   const shown = Math.min(c.total, 30);
   const usedShown = Math.min(used, shown);
-  return `<p class="pc-count">${c.remaining}<small> / ${c.total}</small></p>
-    <p class="muted" style="margin:0">כניסות שנשארו</p>
-    <div class="pc-grid" role="img" aria-label="נוצלו ${used} כניסות מתוך ${c.total}">
-      ${Array.from({ length: shown }, (_, i) => `<span class="pc-dot ${i < usedShown ? 'on' : ''}">${i < usedShown ? '✓' : i + 1}</span>`).join('')}
+  return `<div class="pc-sun" role="img" aria-label="נשארו ${c.remaining} כניסות מתוך ${c.total}">
+      <span class="num">${c.remaining}</span><span class="of">מתוך ${c.total}</span><span class="lbl">${c.remaining === 1 ? 'כניסה נשארה' : 'כניסות נשארו'}</span></div>
+    <div class="pc-balloons" aria-hidden="true">
+      ${Array.from({ length: shown }, (_, i) => `<span class="pc-b ${i < usedShown ? 'used' : ''}" style="--d:${(i % 5) * 0.15}s">${balloonSVG(BALLOON_COLORS[i % BALLOON_COLORS.length], i < usedShown, i)}</span>`).join('')}
     </div>
-    ${c.expires ? `<p class="pc-exp ${c.expired ? 'bad' : ''}">${c.expired ? 'פג תוקף ב-' : 'בתוקף עד '}${dateIL(c.expires)}</p>` : ''}`;
+    ${c.total > 30 ? `<p class="muted" style="margin:0">ועוד ${c.total - 30} כניסות</p>` : ''}
+    <p class="pc-legend"><span>🎈 כניסה פנויה</span><span>✔ כניסה שנוצלה</span></p>
+    ${c.expires ? `<p class="pc-exp ${c.expired ? 'bad' : ''}">${c.expired ? '⏰ פג תוקף ב-' : '⏳ בתוקף עד '}${dateIL(c.expires)}</p>` : ''}`;
 }
 
 const when = (iso) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const historyHTML = (list) =>
   list?.length
-    ? `<ul class="pc-hist">${list.map((h) => `<li><span>${h.type === 'use' ? `כניסה${h.n > 1 ? ` של ${h.n} ילדים` : ''}` : `➕ נטענו ${h.n} כניסות${h.typeName ? ` (${esc(h.typeName)})` : ''}`}</span><time>${when(h.at)}</time></li>`).join('')}</ul>`
+    ? `<ul class="pc-hist">${list.map((h) => `<li><span>${h.type === 'use' ? `🎈 כניסה${h.n > 1 ? ` של ${h.n} ילדים` : ''}` : `🎁 נטענו ${h.n} כניסות${h.typeName ? ` (${esc(h.typeName)})` : ''}`}</span><time>${when(h.at)}</time></li>`).join('')}</ul>`
     : '<p class="muted">עוד אין כניסות.</p>';
 
 /** Staff panel inside `root` for a card (from the register API). onChange(newData) after each action. */

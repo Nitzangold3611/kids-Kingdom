@@ -18,17 +18,23 @@ async function load() {
     return;
   }
   const c = await res.json();
-  if (!root.querySelector('.pc-card')) {
-    root.innerHTML = `<section class="pc-card panel" aria-labelledby="pc-title"><div class="rainbow"></div><div class="in">
-        <h1 id="pc-title" style="font-size:1.6rem">הכרטיסייה של ${esc(c.name)}</h1>
-        <div id="pc-entries"></div>
-        <div class="pc-qr" id="pc-qr"></div>
-        <p class="pc-short" dir="ltr">#${esc(c.short)}</p>
-        <p class="muted" style="margin:0">מציגים את הקוד בקופה בכל כניסה</p></div></section>
+  if (!root.querySelector('.pc-ticket')) {
+    root.innerHTML = `<section class="pc-ticket" aria-labelledby="pc-title">
+        <div class="pc-top confetti">
+          <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267" class="pc-logo">
+          <h1 id="pc-title">הכרטיסייה של ${esc(c.name)}</h1>
+          <div id="pc-entries"></div>
+        </div>
+        <div class="pc-perf" aria-hidden="true"></div>
+        <div class="pc-stub">
+          <div class="pc-qr" id="pc-qr"></div>
+          <div><p class="pc-scan">📷 מציגים בכניסה לסריקה</p><p class="pc-short" dir="ltr">#${esc(c.short)}</p><p class="muted" style="margin:0;font-size:.85rem">אפשר גם לומר בקופה את מספר הכרטיסייה</p></div>
+        </div>
+      </section>
       <div id="pc-staff" style="margin-top:18px"></div>
-      <section class="panel" style="margin-top:18px"><h2 style="font-size:1.3rem">היסטוריה</h2><div id="pc-hist"></div>
+      <section class="panel" style="margin-top:18px"><h2 style="font-size:1.3rem">🎉 ההיסטוריה שלי</h2><div id="pc-hist"></div>
         <p class="muted" style="font-size:.9rem">שמרו את הקישור לעמוד הזה (או הוסיפו אותו למסך הבית) כדי להגיע לכרטיסייה מהר. <a href="/terms">תקנון</a></p></section>`;
-    $('#pc-qr').innerHTML = await qrSVG(link, 220);
+    $('#pc-qr').innerHTML = await qrSVG(link, 170);
   }
   $('#pc-entries').innerHTML = entriesHTML(c);
   $('#pc-hist').innerHTML = historyHTML(c.history);
