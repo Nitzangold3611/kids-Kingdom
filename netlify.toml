@@ -1,7 +1,8 @@
 [build]
   publish = "site"
   functions = "netlify/functions"
-  command = ""
+  # static site – nothing to build (overrides the Next.js build command Netlify saved at setup)
+  command = "echo static site - no build step"
 
 [functions]
   node_bundler = "esbuild"
