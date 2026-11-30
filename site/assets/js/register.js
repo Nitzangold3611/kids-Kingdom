@@ -36,8 +36,8 @@ async function home() {
       <button class="btn btn-ghost btn-sm" type="button" id="logout">יציאה</button></header>
     <button class="btn" style="width:100%;font-size:1.2rem;padding:16px" type="button" id="scan">📷 סריקת כרטיסייה</button>
     <form class="panel" id="find" style="margin-top:14px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-      <label class="f-field" style="flex:1;min-width:200px"><span>חיפוש לפי טלפון או מספר כרטיסייה</span>
-        <input id="q" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:right" placeholder="050… / 4827"></label>
+      <label class="f-field" style="flex:1;min-width:200px"><span>חיפוש לפי שם, טלפון או מספר כרטיסייה</span>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="נועה / 050… / 4827"></label>
       <button class="btn btn-sky" type="submit">חיפוש</button>
     </form>
     <div id="scanner" hidden></div>
@@ -59,11 +59,16 @@ async function home() {
   $('#scan').onclick = scan;
   $('#find').onsubmit = async (e) => {
     e.preventDefault();
-    let q = $('#q').value.replace(/\D/g, '');
+    const raw = $('#q').value.trim();
+    if (raw.length < 2) return showResult(null, 'כתבו לפחות 2 תווים – שם, טלפון או מספר כרטיסייה');
+    let q = raw.replace(/\D/g, '');
     if (q.startsWith('972')) q = '0' + q.slice(3).replace(/^0/, '');
-    if (!/^\d+$/.test(q)) return showResult(null, 'מקלידים מספר טלפון או מספר כרטיסייה');
-    const r = await api(`register/find?${q.length >= 9 ? 'phone' : 'short'}=${q}`);
-    r.ok ? showResult(r.data.card) : showResult(null, r.data.error);
+    // a full phone number or an exact card number → straight to the card
+    if (/^\d+$/.test(raw.replace(/[\s+-]/g, '')) && (q.length >= 9 || q.length === 4)) {
+      const r = await api(`register/find?${q.length >= 9 ? 'phone' : 'short'}=${q}`);
+      if (r.ok) return showResult(r.data.card);
+    }
+    searchList(raw);
   };
   $('#new').onsubmit = async (e) => {
     e.preventDefault();
@@ -82,8 +87,40 @@ async function home() {
   };
 }
 
+// ---------- search results list (name / part of a name / part of a phone) ----------
+async function searchList(q) {
+  const box = $('#result');
+  box.innerHTML = '<p class="muted">מחפש…</p>';
+  const r = await api(`register/search?q=${encodeURIComponent(q)}`);
+  if (!r.ok) return showResult(null, r.data.error);
+  const list = r.data.cards || [];
+  if (!list.length) {
+    box.innerHTML = `<p class="alert">לא נמצאה כרטיסייה עבור "${esc(q)}". אפשר לפתוח כרטיסייה חדשה למטה.</p>`;
+    return;
+  }
+  box.innerHTML = `<section class="panel"><h2 style="font-size:1.2rem;margin-bottom:8px">נמצאו ${list.length} כרטיסיות</h2>
+    <table class="res-table"><thead><tr><th>שם מלא</th><th>נייד</th><th>מס׳ כרטיסייה</th><th>נשארו</th><th></th></tr></thead><tbody>
+    ${list.map((c) => `<tr class="${c.expired ? 'exp' : ''}">
+      <td data-l="שם מלא"><strong>${esc(c.name)}</strong></td>
+      <td data-l="נייד" class="tel"><span dir="ltr">${esc(c.phone.replace(/^(\d{3})(\d+)$/, '$1-$2'))}</span></td>
+      <td data-l="מס׳ כרטיסייה" class="num">#${esc(c.short)}</td>
+      <td data-l="נשארו">${c.remaining}/${c.total}${c.expired ? ' <small class="bad">פג תוקף</small>' : ''}</td>
+      <td class="act"><button class="btn btn-sm" type="button" data-open="${esc(c.token)}">כניסה לכרטיסייה ←</button></td></tr>`).join('')}
+    </tbody></table></section>`;
+  box.onclick = async (e) => {
+    const b = e.target.closest('[data-open]');
+    if (!b) return;
+    b.disabled = true;
+    const f = await api(`register/find?token=${b.dataset.open}`);
+    box.onclick = null;
+    f.ok ? showResult(f.data.card) : showResult(null, f.data.error);
+  };
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function showResult(card, error, justOpened = false) {
   const box = $('#result');
+  box.onclick = null;
   if (!card) {
     box.innerHTML = `<p class="alert">${esc(error || 'לא נמצאה כרטיסייה')}</p>`;
     return;

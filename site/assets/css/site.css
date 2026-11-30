@@ -363,3 +363,21 @@ dialog::backdrop { background: rgb(43 36 64 / .5); }
 .empty { text-align: center; color: var(--muted); padding: 30px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* register: search results */
+.res-table { width: 100%; border-collapse: collapse; }
+.res-table th { text-align: start; font-size: .82rem; color: var(--muted); font-weight: 600; padding: 6px; border-bottom: 2px solid var(--line); }
+.res-table td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.res-table .tel { white-space: nowrap; }
+.res-table .num { font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+.res-table .act { text-align: left; }
+.res-table tr.exp td { opacity: .6; }
+.res-table .bad { color: var(--cherry); font-weight: 700; }
+@media (max-width: 560px) {
+  .res-table thead { display: none; }
+  .res-table, .res-table tbody, .res-table tr, .res-table td { display: block; width: 100%; }
+  .res-table tr { border: 2px solid var(--line); border-radius: 16px; padding: 8px 10px; margin-bottom: 8px; }
+  .res-table td { border: 0; padding: 3px 0; display: flex; gap: 8px; align-items: baseline; }
+  .res-table td[data-l]::before { content: attr(data-l); width: 92px; flex: none; font-size: .8rem; color: var(--muted); }
+  .res-table .act { padding-top: 6px; } .res-table .act .btn { width: 100%; }
+}

@@ -169,6 +169,22 @@ async function registerRoute(sub, req, method, by) {
     return card ? json({ card: staffCard(card) }) : json({ error: 'לא נמצאה כרטיסייה' }, 404);
   }
 
+  // search by name / part of a name / part of a phone / card number → list of matching cards
+  if (sub === 'search' && method === 'GET') {
+    const q = String(new URL(req.url).searchParams.get('q') || '').trim().toLowerCase().slice(0, 60);
+    const digits = cleanPhone(q);
+    if (q.length < 2) return json({ error: 'כתבו לפחות 2 תווים' }, 422);
+    const words = q.split(/\s+/).filter(Boolean);
+    const hit = (c) =>
+      words.every((w) => (c.name || '').toLowerCase().includes(w)) ||
+      (digits.length >= 3 && (c.phone.includes(digits) || c.short === digits));
+    const cards = (await listCards()).filter(hit).slice(0, 50).map((c) => {
+      const v = staffCard(c);
+      return { token: c.token, name: c.name, phone: c.phone, short: c.short, remaining: c.remaining, total: c.total, expires: c.expires, expired: v.expired };
+    });
+    return json({ cards });
+  }
+
   if (sub === 'new' && method === 'POST') {
     const b = await req.json().catch(() => ({}));
     const name = String(b.name || '').trim().slice(0, 60);
