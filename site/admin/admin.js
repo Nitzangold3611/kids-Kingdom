@@ -79,7 +79,7 @@ async function api(path, opts = {}) {
   const res = await fetch(`/api/admin/${path}`, { credentials: 'same-origin', cache: 'no-store', ...opts });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== 'login') {
-    renderLogin('פג תוקף ההתחברות. התחברו שוב.');
+    renderLogin(S.dirty ? 'פג תוקף ההתחברות. התחברו שוב – השינויים שלא נשמרו לא יאבדו ויישמרו מיד אחרי הכניסה.' : 'פג תוקף ההתחברות. התחברו שוב.');
     throw new Error('unauthorized');
   }
   return { ok: res.ok, status: res.status, data };
@@ -98,6 +98,12 @@ function renderLogin(msg = '') {
     e.preventDefault();
     const r = await api('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: e.target.password.value }) });
     if (!r.ok) return renderLogin(r.data.error || 'שגיאה');
+    // logged out in the middle of work (session expired): keep the unsaved changes and finish the save
+    if (S.content && S.dirty) {
+      shell();
+      if (S.retrySave) { S.retrySave = false; save(); }
+      return;
+    }
     start();
   });
 }
@@ -173,10 +179,19 @@ async function save() {
   btn.textContent = 'שומר…';
   getPath('menu.items').forEach((x, i) => (x.order = i + 1));
   for (const l of Object.values(LISTS)) if (!l.noOrder) getPath(l.path).forEach((x, i) => (x.order = i + 1));
-  const r = await api('content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: S.content, baseVersion: S.base }) });
-  S.saving = false;
-  btn.disabled = false;
-  btn.textContent = 'שמירה ופרסום באתר';
+  let r;
+  try {
+    r = await api('content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: S.content, baseVersion: S.base }) });
+  } catch (e) {
+    // session expired (api() showed the login screen) or network error – the changes stay in memory
+    if (e.message === 'unauthorized') S.retrySave = true;
+    else toast('אין חיבור – השינויים לא נשמרו, נסו שוב');
+    return;
+  } finally {
+    S.saving = false;
+    btn.disabled = false;
+    btn.textContent = 'שמירה ופרסום באתר';
+  }
   const errs = $('#errs');
   if (!r.ok) {
     errs.innerHTML = `<strong>${esc(r.data.error || 'השמירה נכשלה')}</strong>${r.data.errors ? `<ul>${r.data.errors.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
@@ -486,7 +501,7 @@ function viewSettings(v) {
     }
     if (e.target.dataset.f === 'address') {
       clearTimeout(viewSettings.t);
-      viewSettings.t = setTimeout(() => { $('#map-prev').src = `https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed`; }, 800);
+      viewSettings.t = setTimeout(() => { { const m = $('#map-prev'); if (m) m.src = `https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed`; } }, 800);
     }
   });
   v.addEventListener('click', (e) => {

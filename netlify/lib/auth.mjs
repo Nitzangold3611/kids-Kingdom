@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 
 const COOKIE = 'kk_admin';
-const MAX_AGE = 12 * 60 * 60;
+const MAX_AGE = 7 * 24 * 60 * 60; // a week, so the admin is not logged out in the middle of work
 
 const env = (k) => (globalThis.Netlify?.env?.get?.(k) ?? process.env[k] ?? '').trim();
 
