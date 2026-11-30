@@ -1,0 +1,52 @@
+// POST /api/contact – contact / event / afterschool forms. Saved for the admin inbox + optional email.
+import { loadContent, setEnvFromContext, dataStore } from '../lib/store.mjs';
+import { addInquiry } from '../lib/inquiries.mjs';
+import { notifyInquiry } from '../lib/mail.mjs';
+
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+const s = (v, max) => String(v ?? '').trim().slice(0, max);
+const LIMIT = 8; // per IP per hour
+
+export default async (req, context) => {
+  setEnvFromContext(context);
+  if (req.method !== 'POST') return json({ error: 'לא נמצא' }, 404);
+  const origin = req.headers.get('origin');
+  if (origin && origin !== new URL(req.url).origin) return json({ error: 'בקשה נחסמה' }, 403);
+  const b = await req.json().catch(() => ({}));
+  if (b.website) return json({ ok: true }); // honeypot
+
+  const ip = (context.ip || 'unknown').replace(/[^a-zA-Z0-9.:]/g, '_');
+  const rk = `contact-rate/${ip}`;
+  const recent = ((await dataStore().get(rk, { type: 'json' })) || []).filter((t) => t > Date.now() - 3600e3);
+  if (recent.length >= LIMIT) return json({ error: 'נשלחו יותר מדי פניות. נסו שוב מאוחר יותר או כתבו לנו בוואטסאפ.' }, 429);
+
+  const content = await loadContent();
+  const topic = content.topics.find((t) => t.id === b.topicId && t.active);
+  const inq = {
+    topicId: topic?.id || '',
+    topic: topic?.name || '',
+    name: s(b.name, 80),
+    phone: s(b.phone, 20),
+    email: s(b.email, 120),
+    message: s(b.message, 3000),
+    eventType: s(b.eventType, 80),
+    eventDate: s(b.eventDate, 10),
+    kids: s(b.kids, 4),
+    childAge: s(b.childAge, 20),
+    page: s(b.page, 40),
+  };
+  const errors = {};
+  if (!topic) errors.topicId = 'נא לבחור נושא';
+  if (inq.name.length < 2) errors.name = 'נא למלא שם';
+  if (!/^0\d{8,9}$/.test(inq.phone.replace(/[\s-]/g, ''))) errors.phone = 'נא למלא מספר טלפון תקין';
+  if (inq.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inq.email)) errors.email = 'כתובת המייל לא תקינה';
+  if (inq.eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(inq.eventDate)) errors.eventDate = 'תאריך לא תקין';
+  if (!b.consent) errors.consent = 'יש לאשר את מדיניות הפרטיות';
+  if (Object.keys(errors).length) return json({ error: 'יש כמה שדות שצריך לתקן', errors }, 422);
+
+  await dataStore().setJSON(rk, [...recent, Date.now()]);
+  const saved = await addInquiry(inq);
+  await notifyInquiry(topic.email, saved, content.settings.name).catch(() => false);
+  return json({ ok: true });
+};
+export const config = { path: '/api/contact' };

@@ -1,0 +1,375 @@
+{
+ "version": 0,
+ "sample": true,
+ "settings": {
+  "name": "ממלכת הילדים",
+  "tagline": "משחקייה, אירועים וצהרון – המקום שבו כל ילד הוא מלך",
+  "entryNote": "כניסה לילד – 50 ₪ · מבוגר מלווה – חינם · גרביים חובה",
+  "address": "רחוב הדוגמה 1, תל אביב",
+  "wazeUrl": "",
+  "mapsUrl": "",
+  "parkingNote": "חניה חינם בחניון הסמוך",
+  "phone": "050-000-0000",
+  "email": "info@example.com",
+  "whatsapp": "050-000-0000",
+  "whatsappMessage": "היי, אשמח לפרטים על ממלכת הילדים",
+  "announcement": "",
+  "socials": {
+   "instagram": "",
+   "facebook": "",
+   "tiktok": ""
+  }
+ },
+ "hours": [
+  {
+   "day": 0,
+   "closed": false,
+   "open": "09:00",
+   "close": "13:00",
+   "open2": "16:00",
+   "close2": "20:00",
+   "note": ""
+  },
+  {
+   "day": 1,
+   "closed": false,
+   "open": "09:00",
+   "close": "13:00",
+   "open2": "16:00",
+   "close2": "20:00",
+   "note": ""
+  },
+  {
+   "day": 2,
+   "closed": false,
+   "open": "09:00",
+   "close": "13:00",
+   "open2": "16:00",
+   "close2": "20:00",
+   "note": ""
+  },
+  {
+   "day": 3,
+   "closed": false,
+   "open": "09:00",
+   "close": "13:00",
+   "open2": "16:00",
+   "close2": "20:00",
+   "note": ""
+  },
+  {
+   "day": 4,
+   "closed": false,
+   "open": "09:00",
+   "close": "13:00",
+   "open2": "16:00",
+   "close2": "21:00",
+   "note": ""
+  },
+  {
+   "day": 5,
+   "closed": false,
+   "open": "09:00",
+   "close": "14:00",
+   "open2": "",
+   "close2": "",
+   "note": ""
+  },
+  {
+   "day": 6,
+   "closed": true,
+   "open": "",
+   "close": "",
+   "open2": "",
+   "close2": "",
+   "note": "אירועים פרטיים בתיאום מראש"
+  }
+ ],
+ "specialHours": [],
+ "topics": [
+  {
+   "id": "t1",
+   "name": "שאלה כללית",
+   "email": "info@example.com",
+   "active": true,
+   "order": 1
+  },
+  {
+   "id": "t2",
+   "name": "אירועים וימי הולדת",
+   "email": "info@example.com",
+   "active": true,
+   "order": 2
+  },
+  {
+   "id": "t3",
+   "name": "צהרון",
+   "email": "info@example.com",
+   "active": true,
+   "order": 3
+  },
+  {
+   "id": "t4",
+   "name": "כרטיסייה",
+   "email": "info@example.com",
+   "active": true,
+   "order": 4
+  },
+  {
+   "id": "t5",
+   "name": "הצעות ותלונות",
+   "email": "info@example.com",
+   "active": true,
+   "order": 5
+  }
+ ],
+ "eventTypes": [
+  {
+   "id": "e1",
+   "name": "יום הולדת מלכותי",
+   "short": "חגיגה שלמה בממלכה – משחק חופשי, מנחה, עוגה וכתר ליום ההולדת.",
+   "includes": [
+    "שעתיים וחצי במשחקייה",
+    "מנחה צמוד והפעלה",
+    "כתר ושרביט לחוגג/ת",
+    "פיצה ושתייה לילדים",
+    "שולחן מעוצב לעוגה"
+   ],
+   "duration": "2.5 שעות",
+   "kids": "עד 25 ילדים",
+   "priceFrom": 1800,
+   "image": "",
+   "color": "magenta",
+   "active": true,
+   "order": 1
+  },
+  {
+   "id": "e2",
+   "name": "מסיבת גן וכיתה",
+   "short": "אירוע לקבוצות גן או כיתה, בבוקר או אחר הצהריים.",
+   "includes": [
+    "שעתיים במשחקייה",
+    "פעילות מונחית",
+    "כיבוד קל"
+   ],
+   "duration": "2 שעות",
+   "kids": "20–40 ילדים",
+   "priceFrom": 2200,
+   "image": "",
+   "color": "sky",
+   "active": true,
+   "order": 2
+  },
+  {
+   "id": "e3",
+   "name": "אירוע משפחתי וחברה",
+   "short": "סגירת המקום לאירוע פרטי – בריתות, חנוכת בית או יום כיף לעובדים.",
+   "includes": [
+    "סגירת המשחקייה לאירוע",
+    "התאמת קייטרינג",
+    "צוות מפעילים"
+   ],
+   "duration": "בתיאום",
+   "kids": "בתיאום",
+   "priceFrom": null,
+   "image": "",
+   "color": "grass",
+   "active": true,
+   "order": 3
+  }
+ ],
+ "pages": {
+  "afterschool": {
+   "title": "הצהרון של ממלכת הילדים",
+   "intro": "צהרון חם ושמח לילדי גן וכיתות א׳–ב׳, עם ארוחה חמה, הכנת שיעורים ומשחק במשחקייה.",
+   "body": "## סדר היום\n- 13:00 – איסוף וארוחת צהריים חמה\n- 14:00 – הכנת שיעורים ופעילות שקטה\n- 15:00 – חוגים ופעילות יצירה\n- 16:00 – משחק חופשי במשחקייה\n- 17:00 – פרי וארוחת ארבע, איסוף הורים\n\n## למי זה מתאים\nילדים בגילאי 3–8. קבוצות קטנות וצוות קבוע שמכיר כל ילד בשמו.",
+   "image": "",
+   "faq": [
+    {
+     "q": "עד איזו שעה הצהרון פועל?",
+     "a": "עד 17:00, עם אפשרות להארכה עד 18:00 בתיאום."
+    },
+    {
+     "q": "האם יש הסעות?",
+     "a": "יש איסוף רגלי מבתי הספר הסמוכים. פרטים בטלפון."
+    },
+    {
+     "q": "איך נרשמים?",
+     "a": "ממלאים את טופס ההתעניינות בעמוד ונחזור אליכם."
+    }
+   ]
+  },
+  "about": {
+   "title": "אודות ממלכת הילדים",
+   "intro": "משחקייה משפחתית שנבנתה מתוך אהבה לילדים – מקום בטוח, נקי ושמח.",
+   "body": "## הסיפור שלנו\nכאן יופיע הסיפור של המקום – מי הקים אותו, למה, ומה חשוב לכם.\n\n## בטיחות וניקיון\n- מתקנים שעוברים בדיקת בטיחות תקופתית\n- ניקוי וחיטוי יומי\n- צוות מוסמך בעזרה ראשונה\n\n## תקנון המקום\n- כניסה בגרביים בלבד\n- ילדים עד גיל 10\n- נוכחות מבוגר מלווה חובה",
+   "image": "",
+   "faq": []
+  }
+ },
+ "menu": {
+  "categories": [
+   {
+    "id": "c1",
+    "name": "שתייה חמה",
+    "order": 1
+   },
+   {
+    "id": "c2",
+    "name": "שתייה קרה",
+    "order": 2
+   },
+   {
+    "id": "c3",
+    "name": "כריכים ומאפים",
+    "order": 3
+   },
+   {
+    "id": "c4",
+    "name": "לילדים",
+    "order": 4
+   },
+   {
+    "id": "c5",
+    "name": "מתוקים",
+    "order": 5
+   }
+  ],
+  "items": [
+   {
+    "id": "m1",
+    "categoryId": "c1",
+    "name": "הפוך",
+    "desc": "קטן / גדול",
+    "price": 12,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 1
+   },
+   {
+    "id": "m2",
+    "categoryId": "c1",
+    "name": "שוקו חם",
+    "desc": "עם קצפת",
+    "price": 12,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 2
+   },
+   {
+    "id": "m3",
+    "categoryId": "c2",
+    "name": "לימונענע",
+    "desc": "גרוס, טבעי",
+    "price": 14,
+    "image": "",
+    "tags": [
+     "טבעוני"
+    ],
+    "available": true,
+    "order": 1
+   },
+   {
+    "id": "m4",
+    "categoryId": "c2",
+    "name": "בקבוק מים",
+    "desc": "",
+    "price": 6,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 2
+   },
+   {
+    "id": "m5",
+    "categoryId": "c3",
+    "name": "טוסט גבינה",
+    "desc": "לחם מחמצת, גבינה צהובה, ירקות בצד",
+    "price": 28,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 1
+   },
+   {
+    "id": "m6",
+    "categoryId": "c3",
+    "name": "בורקס גבינה",
+    "desc": "",
+    "price": 14,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 2
+   },
+   {
+    "id": "m7",
+    "categoryId": "c4",
+    "name": "מגש ילדים",
+    "desc": "שניצלונים, צ׳יפס וירקות",
+    "price": 32,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 1
+   },
+   {
+    "id": "m8",
+    "categoryId": "c4",
+    "name": "פנקייקים",
+    "desc": "3 יחידות עם סילאן",
+    "price": 22,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 2
+   },
+   {
+    "id": "m9",
+    "categoryId": "c5",
+    "name": "גלידה",
+    "desc": "כדור / שני כדורים",
+    "price": 10,
+    "image": "",
+    "tags": [
+     "ללא גלוטן"
+    ],
+    "available": true,
+    "order": 1
+   },
+   {
+    "id": "m10",
+    "categoryId": "c5",
+    "name": "עוגיית שוקולד צ׳יפס",
+    "desc": "",
+    "price": 9,
+    "image": "",
+    "tags": [],
+    "available": true,
+    "order": 2
+   }
+  ]
+ },
+ "cardTypes": [
+  {
+   "id": "p1",
+   "name": "כרטיסייה 10 כניסות",
+   "entries": 10,
+   "price": 400,
+   "validMonths": 6,
+   "active": true,
+   "order": 1
+  },
+  {
+   "id": "p2",
+   "name": "כרטיסייה 20 כניסות",
+   "entries": 20,
+   "price": 720,
+   "validMonths": 12,
+   "active": true,
+   "order": 2
+  }
+ ]
+}

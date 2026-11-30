@@ -1,0 +1,22 @@
+import { initLayout, $, esc, imgTag, fmt, pageHero } from './common.js';
+import { renderForm } from './form.js';
+
+const c = await initLayout();
+const COLOR = { magenta: 'magenta', sky: 'sky', blue: 'sky', grass: 'grass', green: 'grass', cherry: 'cherry', sun: 'sun', tangerine: 'tangerine' };
+$('#hero').outerHTML = pageHero('אירועים וימי הולדת', 'חוגגים בממלכה! בחרו את סוג האירוע ונבנה יחד חגיגה שהילדים יזכרו.', 'magenta', '<a class="btn btn-white" href="#book">לבדיקת תאריך</a>');
+$('#types').innerHTML = (c?.eventTypes || []).map((e) => {
+  const col = COLOR[e.color] || 'magenta';
+  return `<article class="event c-${col}">
+    <div class="media">${imgTag(e.image, e.name, col)}</div>
+    <div class="body">
+      <h2>${esc(e.name)}</h2>
+      <p class="muted" style="margin:0">${esc(e.short || '')}</p>
+      <div class="chips">${e.duration ? `<span class="chip">⏱ ${esc(e.duration)}</span>` : ''}${e.kids ? `<span class="chip">👧 ${esc(e.kids)}</span>` : ''}</div>
+      ${e.includes?.length ? `<ul class="checks">${e.includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <p class="price">${e.priceFrom != null && e.priceFrom !== '' ? `החל מ-${fmt(e.priceFrom)}` : 'מחיר בהתאמה אישית'}</p>
+    </div></article>`;
+}).join('') || '<p class="empty">בקרוב</p>';
+if (c) {
+  const topic = c.topics.find((t) => t.name.includes('אירוע')) || c.topics[0];
+  renderForm($('#form'), { topics: c.topics, topicId: topic?.id, lockTopic: true, eventTypes: c.eventTypes, page: 'events', submitLabel: 'שליחת בקשה לאירוע' });
+}

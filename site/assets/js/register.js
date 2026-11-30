@@ -1,0 +1,160 @@
+// Register screen (/register) – for the playground's phone/tablet: scan a customer's card, use entries,
+// load a new card after payment, find a card by phone / number, open a card for a new customer.
+import { $, esc, toast } from './common.js';
+import { staffPanel, entriesHTML } from './card-ui.js';
+
+const root = $('#reg');
+let types = [];
+const api = async (path, opts = {}) => {
+  const res = await fetch(`/api/admin/${path}`, { cache: 'no-store', ...opts, headers: { 'Content-Type': 'application/json' } });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
+};
+
+function login(msg = '') {
+  root.innerHTML = `<form class="panel" id="login" style="max-width:420px;margin:40px auto;text-align:center">
+      <img src="/assets/img/logo.webp" alt="" width="719" height="267" style="width:220px;height:auto;margin:0 auto 10px">
+      <h1 style="font-size:1.6rem">קופה – כרטיסיות</h1><p class="muted">כניסה עם סיסמת הקופה</p>
+      <label class="f-field"><span class="sr-only">סיסמה</span><input type="password" id="pw" autocomplete="current-password" required></label>
+      <p class="alert" role="alert" ${msg ? '' : 'hidden'} style="margin-top:10px">${esc(msg)}</p>
+      <button class="btn" style="width:100%;margin-top:12px" type="submit">כניסה</button></form>`;
+  $('#login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const r = await api('login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value, screen: 'register' }) });
+    if (!r.ok) return login(r.data.error || 'סיסמה שגויה');
+    home();
+  });
+}
+
+async function home() {
+  types = (await api('register/types')).data.types || [];
+  root.innerHTML = `
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px">
+      <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267" style="height:46px;width:auto">
+      <h1 style="font-size:1.4rem;margin:0">קופה</h1>
+      <button class="btn btn-ghost btn-sm" type="button" id="logout">יציאה</button></header>
+    <button class="btn" style="width:100%;font-size:1.2rem;padding:16px" type="button" id="scan">📷 סריקת כרטיסייה</button>
+    <form class="panel" id="find" style="margin-top:14px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+      <label class="f-field" style="flex:1;min-width:200px"><span>חיפוש לפי טלפון או מספר כרטיסייה</span>
+        <input id="q" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:right" placeholder="050… / 4827"></label>
+      <button class="btn btn-sky" type="submit">חיפוש</button>
+    </form>
+    <div id="scanner" hidden></div>
+    <div id="result" style="margin-top:14px"></div>
+    <details class="panel" id="new-box" style="margin-top:14px"><summary><strong>+ לקוח חדש – פתיחת כרטיסייה (אחרי תשלום)</strong></summary>
+      <form id="new" class="form" novalidate style="margin-top:12px">
+        <div class="row">
+          <label class="f-field"><span>שם ההורה</span><input id="n-name" autocomplete="off" maxlength="60" required></label>
+          <label class="f-field"><span>טלפון נייד</span><input id="n-phone" type="tel" inputmode="tel" maxlength="13" dir="ltr" style="text-align:right" required></label>
+        </div>
+        <label class="f-field"><span>סוג כרטיסייה</span><select id="n-type">${types.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} – ${t.price} ₪</option>`).join('')}</select></label>
+        <p class="alert" id="n-err" role="alert" hidden></p>
+        <div><button class="btn btn-grass" type="submit">פתיחת כרטיסייה</button></div>
+      </form></details>`;
+  $('#logout').onclick = async () => {
+    await api('logout', { method: 'POST' });
+    login();
+  };
+  $('#scan').onclick = scan;
+  $('#find').onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $('#q').value.replace(/[\s-]/g, '');
+    if (!/^\d+$/.test(q)) return showResult(null, 'מקלידים מספר טלפון או מספר כרטיסייה');
+    const r = await api(`register/find?${q.length >= 9 ? 'phone' : 'short'}=${q}`);
+    r.ok ? showResult(r.data.card) : showResult(null, r.data.error);
+  };
+  $('#new').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('#n-err');
+    const r = await api('register/new', { method: 'POST', body: JSON.stringify({ name: $('#n-name').value, phone: $('#n-phone').value, typeId: $('#n-type').value }) });
+    if (!r.ok) {
+      err.hidden = false;
+      err.textContent = r.data.error || 'שגיאה';
+      return;
+    }
+    err.hidden = true;
+    $('#new-box').open = false;
+    e.target.reset();
+    toast(r.data.existed ? 'ללקוח כבר הייתה כרטיסייה – הכניסות נוספו לה ✓' : 'הכרטיסייה נפתחה ✓');
+    showResult(r.data.card, null, true);
+  };
+}
+
+function showResult(card, error, justOpened = false) {
+  const box = $('#result');
+  if (!card) {
+    box.innerHTML = `<p class="alert">${esc(error || 'לא נמצאה כרטיסייה')}</p>`;
+    return;
+  }
+  const link = `${location.origin}/k/${card.token}`;
+  const msg = `היי ${card.name}, זו הכרטיסייה הדיגיטלית שלך בממלכת הילדים 👑\n${link}\nשמרו את הקישור – ומציגים את הקוד בכל כניסה.`;
+  const wa = `https://wa.me/972${card.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
+  box.innerHTML = `<section class="panel" style="text-align:center">${entriesHTML(card)}
+      <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:0">
+        <a class="btn ${justOpened ? 'btn-wa' : 'btn-ghost'} btn-sm" href="${wa}" target="_blank" rel="noopener">שליחת הקישור ללקוח בוואטסאפ</a>
+        <a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank" rel="noopener">פתיחת הכרטיסייה</a></p></section>
+    <div id="staff" style="margin-top:14px"></div>`;
+  staffPanel($('#staff'), card, types, (fresh) => showResult(fresh));
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- camera scanner (BarcodeDetector where available, jsQR otherwise) ----------
+let stream;
+async function scan() {
+  const box = $('#scanner');
+  box.hidden = false;
+  box.innerHTML = `<div class="panel" style="margin-top:14px;text-align:center"><video playsinline muted style="width:100%;border-radius:18px;background:#000"></video>
+    <p>מכוונים את המצלמה לקוד שבטלפון של הלקוח</p><button class="btn btn-ghost" type="button" id="cam-close">סגירה</button></div>`;
+  const stop = () => {
+    stream?.getTracks().forEach((t) => t.stop());
+    box.hidden = true;
+    box.innerHTML = '';
+  };
+  $('#cam-close').onclick = stop;
+  const video = box.querySelector('video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch {
+    stop();
+    return toast('אין גישה למצלמה – אפשר לסרוק עם אפליקציית המצלמה או לחפש לפי מספר');
+  }
+  video.srcObject = stream;
+  await video.play();
+  let detect;
+  if ('BarcodeDetector' in window) {
+    const bd = new window.BarcodeDetector({ formats: ['qr_code'] });
+    detect = async () => (await bd.detect(video))[0]?.rawValue;
+  } else {
+    await new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = '/assets/js/vendor/jsQR.js';
+      s.onload = ok;
+      s.onerror = fail;
+      document.head.append(s);
+    });
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    detect = async () => {
+      cv.width = video.videoWidth;
+      cv.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0);
+      return window.jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data;
+    };
+  }
+  const tick = async () => {
+    if (box.hidden) return;
+    const text = await detect().catch(() => null);
+    const m = text && text.match(/\/k\/([a-zA-Z0-9]{16})/);
+    if (m) {
+      stop();
+      navigator.vibrate?.(80);
+      const r = await api(`register/find?token=${m[1]}`);
+      return r.ok ? showResult(r.data.card) : showResult(null, r.data.error);
+    }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
+
+const me = await api('me');
+if (me.ok && ['register', 'admin'].includes(me.data.role)) home();
+else login();

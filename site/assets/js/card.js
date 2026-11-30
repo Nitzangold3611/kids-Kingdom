@@ -1,0 +1,50 @@
+// Customer punch card: /k/<secret>. Shows the card and its QR. If the register (or admin) is logged in on
+// this phone, the staff panel appears under the card – scanning the QR with the phone camera lands here.
+import { initLayout, $, esc } from './common.js';
+import { qrSVG, entriesHTML, historyHTML, staffPanel } from './card-ui.js';
+
+await initLayout();
+const root = $('#card');
+const token = location.pathname.split('/').filter(Boolean).pop();
+const link = `${location.origin}/k/${token}`;
+let staff = false;
+let types = [];
+let timer;
+
+async function load() {
+  const res = await fetch(`/api/card/${encodeURIComponent(token)}`, { cache: 'no-store' }).catch(() => null);
+  if (!res?.ok) {
+    root.innerHTML = '<div class="panel" style="text-align:center"><h1>הכרטיסייה לא נמצאה</h1><p>בדקו שהקישור מלא, או בקשו אותו שוב בקופה.</p></div>';
+    return;
+  }
+  const c = await res.json();
+  if (!root.querySelector('.pc-card')) {
+    root.innerHTML = `<section class="pc-card panel" aria-labelledby="pc-title"><div class="rainbow"></div><div class="in">
+        <h1 id="pc-title" style="font-size:1.6rem">הכרטיסייה של ${esc(c.name)}</h1>
+        <div id="pc-entries"></div>
+        <div class="pc-qr" id="pc-qr"></div>
+        <p class="pc-short" dir="ltr">#${esc(c.short)}</p>
+        <p class="muted" style="margin:0">מציגים את הקוד בקופה בכל כניסה</p></div></section>
+      <div id="pc-staff" style="margin-top:18px"></div>
+      <section class="panel" style="margin-top:18px"><h2 style="font-size:1.3rem">היסטוריה</h2><div id="pc-hist"></div>
+        <p class="muted" style="font-size:.9rem">שמרו את הקישור לעמוד הזה (או הוסיפו אותו למסך הבית) כדי להגיע לכרטיסייה מהר. <a href="/terms">תקנון</a></p></section>`;
+    $('#pc-qr').innerHTML = await qrSVG(link, 220);
+  }
+  $('#pc-entries').innerHTML = entriesHTML(c);
+  $('#pc-hist').innerHTML = historyHTML(c.history);
+  if (staff) await loadStaff();
+  clearTimeout(timer);
+  timer = setTimeout(load, staff ? 60000 : 15000);
+}
+
+async function loadStaff() {
+  const r = await fetch(`/api/admin/register/find?token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+  if (r.ok) staffPanel($('#pc-staff'), (await r.json()).card, types, () => load());
+}
+
+try {
+  const me = await fetch('/api/admin/me', { cache: 'no-store' });
+  staff = me.ok && ['register', 'admin'].includes((await me.json()).role);
+  if (staff) types = (await (await fetch('/api/admin/register/types', { cache: 'no-store' })).json()).types || [];
+} catch {}
+load();

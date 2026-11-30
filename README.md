@@ -1,45 +1,41 @@
 # ממלכת הילדים – אתר המשחקייה
 
-Next.js 16 (App Router, Cache Components) + Tailwind 4 + Supabase. מתארח ב־Netlify.
-
-בלי משתני סביבה האתר רץ ב**מצב הדגמה** עם תוכן לדוגמה (`src/lib/seed.ts`), ואזור הניהול פתוח לצפייה בלבד.
-
-## הרצה מקומית
-```bash
-npm install
-npm run dev        # http://localhost:3000  ·  ניהול: /admin
-```
-
-## חיבור Supabase (פעם אחת)
-1. יוצרים פרויקט ב־Supabase (אזור Frankfurt – הכי קרוב לישראל).
-2. SQL Editor → מריצים את `supabase/schema.sql`, ואחריו `supabase/seed.sql` (תוכן התחלתי).
-3. Authentication → Users → **Add user** (מייל + סיסמה) לכל איש צוות, ואז ב־SQL Editor:
-   ```sql
-   insert into staff (user_id, name, role)
-   select id, 'שם', 'admin' from auth.users where email = 'owner@example.com';
-   -- role: 'admin' = הכול · 'cashier' = קופה ופניות בלבד
-   ```
-4. לכרטיסייה הדיגיטלית: Authentication → Providers → **Phone** → מפעילים וממלאים ספק SMS (Twilio / Vonage / MessageBird).
-5. מעתיקים את `.env.example` ל־`.env.local` וממלאים URL ו־anon key. ב־Netlify מגדירים את אותם משתנים ב־Site settings → Environment variables.
+אתר בעברית (RTL): משחקייה, אירועים, צהרון, קפיטריה (תפריט לתצוגה), כרטיסייה דיגיטלית, יצירת קשר לפי נושאים ומערכת ניהול.
+בנוי באותה שיטה כמו Parco: אתר סטטי + Netlify Functions + Netlify Blobs, בלי שירות חיצוני.
 
 ## מבנה
-| נתיב | מה יש שם |
-| --- | --- |
-| `src/app/(site)` | העמודים הציבוריים |
-| `src/app/admin` | אזור הניהול + server actions (`actions.ts`) |
-| `src/lib/data.ts` | קריאות תוכן ציבוריות, cached עם תגית `content` |
-| `src/lib/adminSchema.ts` | הגדרת שדות לעורכי הניהול |
-| `supabase/` | סכמה, RLS, פונקציות כרטיסייה, תוכן התחלתי |
+| תיקייה | תוכן |
+|---|---|
+| `site/` | האתר: `index`, `events`, `afterschool`, `cafeteria`, `punch-card`, `about`, `contact`, נגישות, תקנון |
+| `site/admin/` | מערכת הניהול (`/admin`) |
+| `site/register.html` | מסך הקופה (`/register`) – ניקוב וטעינת כרטיסיות |
+| `site/card.html` | הכרטיסייה של הלקוח (`/k/<קוד סודי>`) |
+| `netlify/functions/` | `content` (`/api/content`), `contact` (`/api/contact`), `card` (`/api/card/*`), `admin` (`/api/admin/*`), `img` (`/img/:key`) |
+| `netlify/lib/` | אחסון, התחברות, פניות, כרטיסיות, בדיקת נתונים, מייל |
+| `data/content.sample.json` | תוכן לדוגמה – מוצג עד השמירה הראשונה בניהול |
 
-כל שמירה בניהול קוראת ל־`updateTag("content")`, כך שהשינוי מופיע באתר מיד **בלי deploy**.
+## נתונים (Netlify Blobs)
+- כל התוכן (פרטי עסק, שעות, נושאי פנייה, אירועים, צהרון/אודות, תפריט, סוגי כרטיסיות) – מסמך JSON אחד: store `kk-data`, מפתח `content`. כל שמירה שומרת עותק ב-`history/` (30 אחרונים).
+- פניות: `inquiries/<זמן>-<id>`. כרטיסיות: `cards/<token>`, `cards-phone/<טלפון>`, `cards-short/<מספר>`.
+- סביבת `dev` (branch deploy) עובדת על store נפרד (`kk-data-dev`), כך שבדיקות לא נוגעות באתר האמיתי.
+- תמונות: store `kk-images`, מוגשות מ-`/img/<key>` ומוקטנות דרך Netlify Image CDN.
 
-## מה ממלאים לפני עלייה לאוויר
-- פרטי עסק אמיתיים: כתובת, טלפון, וואטסאפ, מייל, שעות (ניהול → פרטי העסק / שעות פעילות)
-- תמונות אמיתיות לאירועים, צהרון, אודות ומנות
-- נוסח סופי לתקנון/פרטיות והצהרת נגישות (פרטי רכז/ת נגישות)
-- דומיין ב־Netlify
+## כרטיסייה דיגיטלית
+כרטיסייה מראש (10 / 20 כניסות וכו'). בקופה פותחים ללקוח כרטיסייה לפי טלפון ושולחים לו קישור אישי בוואטסאפ (`/k/<קוד>`) – בלי אפליקציה, בלי SMS.
+בכל כניסה: סורקים את ה-QR (או מחפשים לפי טלפון / מספר כרטיסייה) ולוחצים "כניסה אחת" / "2 ילדים". קנייה נוספת מוסיפה כניסות לאותה כרטיסייה ומאריכה את התוקף. ביטול פעולה – עד 15 דקות.
 
-## עבודה עם Git
-כל השינויים נכנסים לענף `dev`. מיזוג ל־`main` ו־deploy רק אחרי אישור.
+## משתני סביבה ב-Netlify
+- `ADMIN_PASSWORD` – סיסמת מערכת הניהול (חובה).
+- `REGISTER_PASSWORD` – סיסמת מסך הקופה – פותחת רק את הכרטיסיות.
+- `SESSION_SECRET` – מחרוזת אקראית ארוכה לחתימת ההתחברות.
+- רשות – מייל על כל פנייה חדשה: `BREVO_API_KEY`, `MAIL_FROM` (כתובת מאומתת ב-Brevo). בלי אלה הפניות נשמרות רק בתיבת הפניות בניהול.
 
-תוכן לדוגמה: אחרי עריכת `src/lib/seed.ts` אפשר לייצר מחדש את `supabase/seed.sql` עם `npx tsx scripts/make-seed-sql.ts`.
+## הרצה מקומית
+```
+npm install
+echo "ADMIN_PASSWORD=..." > .env && echo "SESSION_SECRET=..." >> .env
+netlify dev
+```
+
+## עבודה
+כל שינוי בענף `dev`, ברשימת `PENDING.md`. עלייה ל-main ופריסה רק באישור.
