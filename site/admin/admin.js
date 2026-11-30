@@ -19,7 +19,7 @@ const VIEWS = [
   ['settings', 'פרטי העסק וניווט', '⚙️'],
 ];
 const COLORS = [['magenta', 'מג׳נטה'], ['sky', 'כחול'], ['grass', 'ירוק'], ['cherry', 'אדום'], ['sun', 'צהוב'], ['tangerine', 'כתום']];
-const INQ_STATUS = { new: ['חדשה', 'var(--magenta)'], in_progress: ['בטיפול', 'var(--sun)'], closed: ['נסגרה', '#ccc'] };
+const INQ_STATUS = { new: ['חדשה', 'var(--magenta)'], in_progress: ['בטיפול', 'var(--sun)'], closed: ['נסגרה', '#8f879e'] };
 
 /** Field definitions for the list editors. path = where the list lives in the content document. */
 const LISTS = {
@@ -463,32 +463,50 @@ async function viewInquiries(v) {
   }
   const f = (viewInquiries.f ||= { topic: '', status: '' });
   const topics = [...new Set(S.inquiries.map((i) => i.topic))];
-  const list = S.inquiries.filter((i) => (!f.topic || i.topic === f.topic) && (!f.status || i.status === f.status));
+  const byTopic = S.inquiries.filter((i) => !f.topic || i.topic === f.topic);
+  const list = byTopic.filter((i) => !f.status || i.status === f.status);
+  const count = (st) => byTopic.filter((i) => !st || i.status === st).length;
   const when = (iso) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const summary = (i) => [i.eventType, i.eventDate && `לתאריך ${dateIL(i.eventDate)}`, i.kids && `${i.kids} ילדים`, i.message].filter(Boolean).join(' · ');
+  const stButtons = (i) => `<div class="st-btns" role="group" aria-label="שינוי סטטוס – ${esc(i.name)}">${Object.entries(INQ_STATUS).map(([k, [l, c]]) => `<button type="button" class="st-btn" data-setst="${k}" data-id="${i.id}" aria-pressed="${i.status === k}" style="--c:${c}">${l}</button>`).join('')}</div>`;
   v.innerHTML = `<div class="view-head"><h1>פניות</h1>
       <div class="filters">
         <select id="f-topic" aria-label="סינון לפי נושא"><option value="">כל הנושאים</option>${topics.map((t) => `<option ${t === f.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
-        <select id="f-status" aria-label="סינון לפי סטטוס"><option value="">כל הסטטוסים</option>${Object.entries(INQ_STATUS).map(([k, [l]]) => `<option value="${k}" ${k === f.status ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <button class="btn btn-ghost btn-sm" type="button" id="csv">ייצוא לאקסל</button>
         <button class="btn btn-ghost btn-sm" type="button" id="reload">רענון</button>
       </div></div>
-    <ul class="rows">${list.map((i) => `<li class="row-item ${S.edit === i.id ? 'editing' : ''}" data-id="${i.id}">
-      <div class="row-head"><span class="badge" style="background:${INQ_STATUS[i.status][1]}">${INQ_STATUS[i.status][0]}</span>
-        <button type="button" class="row-title" data-open="${i.id}" aria-expanded="${S.edit === i.id}"><strong>${esc(i.name)} · ${esc(i.topic)}</strong><small>${when(i.createdAt)} · ${esc(i.message || i.eventType || '')}</small></button></div>
-      ${S.edit === i.id ? `<div class="inq">
-        <dl>${[['טלפון', i.phone], ['מייל', i.email], ['סוג אירוע', i.eventType], ['תאריך מבוקש', i.eventDate && dateIL(i.eventDate)], ['מספר ילדים', i.kids], ['גיל', i.childAge], ['תוספות', (i.extras || []).join(', ')]].filter(([, x]) => x).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
-        ${i.message ? `<p class="msg">${esc(i.message)}</p>` : ''}
-        <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-grass btn-sm" href="tel:${esc(i.phone)}">📞 חיוג</a>
-          <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/972${esc(i.phone.replace(/\D/g, '').replace(/^0/, ''))}?text=${encodeURIComponent(`היי ${i.name}, כאן ממלכת הילדים לגבי הפנייה שלך`)}">וואטסאפ</a>
-          ${i.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(i.email)}">מייל</a>` : ''}
-          ${i.eventDate || i.eventType ? `<button class="btn btn-sky btn-sm" type="button" data-tocal="${i.id}">📅 הוספה ליומן</button>` : ''}</p>
-        <div class="row-form"><label class="f-field"><span>סטטוס</span><select data-st>${Object.entries(INQ_STATUS).map(([k, [l]]) => `<option value="${k}" ${k === i.status ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <label class="f-field"><span>הערה פנימית</span><input data-note value="${esc(i.note || '')}"></label></div>
-        <p style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-upd="${i.id}">עדכון</button><button class="btn btn-ghost btn-sm" type="button" data-delinq="${i.id}">מחיקה</button></p>
-      </div>` : ''}</li>`).join('')}</ul>
-    ${list.length ? '' : '<p class="muted">אין פניות להצגה.</p>'}`;
+    <div class="st-tabs" role="tablist" aria-label="סינון לפי סטטוס">
+      ${[['', 'הכל'], ['new', 'חדשות'], ['in_progress', 'בטיפול'], ['closed', 'נסגרו']].map(([k, l]) => `<button type="button" role="tab" class="st-tab" data-tab="${k}" aria-selected="${f.status === k}">${l} <span>${count(k)}</span></button>`).join('')}
+    </div>
+    ${list.length ? `<table class="inq-table">
+      <thead><tr><th>תאריך</th><th>שם</th><th>נושא</th><th>פרטים</th><th>סטטוס</th><th>שינוי סטטוס</th></tr></thead>
+      <tbody>${list.map((i) => `
+        <tr class="inq-row ${S.edit === i.id ? 'open' : ''} st-${i.status}">
+          <td data-l="תאריך" class="nowrap">${when(i.createdAt)}</td>
+          <td data-l="שם"><button type="button" class="link-btn" data-open="${i.id}" aria-expanded="${S.edit === i.id}"><strong>${esc(i.name)}</strong></button><br><a href="tel:${esc(i.phone)}" dir="ltr" class="muted">${esc(i.phone)}</a></td>
+          <td data-l="נושא">${esc(i.topic)}</td>
+          <td data-l="פרטים" class="sum">${esc(summary(i))}${i.note ? `<br><small class="note">📝 ${esc(i.note)}</small>` : ''}</td>
+          <td data-l="סטטוס"><span class="badge" style="background:${INQ_STATUS[i.status][1]};color:${i.status === 'in_progress' ? 'var(--ink)' : '#fff'}">${INQ_STATUS[i.status][0]}</span></td>
+          <td data-l="שינוי סטטוס">${stButtons(i)}</td>
+        </tr>
+        ${S.edit === i.id ? `<tr class="inq-detail"><td colspan="6"><div class="inq">
+          <dl>${[['טלפון', i.phone], ['מייל', i.email], ['סוג אירוע', i.eventType], ['תאריך מבוקש', i.eventDate && dateIL(i.eventDate)], ['מספר ילדים', i.kids], ['גיל', i.childAge], ['תוספות', (i.extras || []).join(', ')]].filter(([, x]) => x).map(([k, x]) => `<div><dt>${k}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>
+          ${i.message ? `<p class="msg">${esc(i.message)}</p>` : ''}
+          <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-grass btn-sm" href="tel:${esc(i.phone)}">📞 חיוג</a>
+            <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/972${esc(i.phone.replace(/\D/g, '').replace(/^0/, ''))}?text=${encodeURIComponent(`היי ${i.name}, כאן ממלכת הילדים לגבי הפנייה שלך`)}">וואטסאפ</a>
+            ${i.email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(i.email)}">מייל</a>` : ''}
+            ${i.eventDate || i.eventType ? `<button class="btn btn-sky btn-sm" type="button" data-tocal="${i.id}">📅 הוספה ליומן</button>` : ''}</p>
+          <div class="row-form" style="padding:0"><label class="f-field wide"><span>הערה פנימית לצוות</span><input data-note value="${esc(i.note || '')}"></label></div>
+          <p style="display:flex;gap:8px"><button class="btn btn-sm" type="button" data-upd="${i.id}">שמירת הערה</button><button class="btn btn-ghost btn-sm" type="button" data-delinq="${i.id}">מחיקת הפנייה</button></p>
+        </div></td></tr>` : ''}`).join('')}
+      </tbody></table>` : '<p class="muted">אין פניות להצגה.</p>'}`;
   $('#f-topic').onchange = (e) => { f.topic = e.target.value; viewInquiries(v); };
-  $('#f-status').onchange = (e) => { f.status = e.target.value; viewInquiries(v); };
+  v.querySelector('.st-tabs').onclick = (e) => {
+    const t = e.target.closest('[data-tab]');
+    if (!t) return;
+    f.status = t.dataset.tab;
+    viewInquiries(v);
+  };
   $('#reload').onclick = () => { S.inquiries = null; viewInquiries(v); };
   $('#csv').onclick = () => {
     const cols = [['createdAt', 'תאריך'], ['topic', 'נושא'], ['status', 'סטטוס'], ['name', 'שם'], ['phone', 'טלפון'], ['email', 'מייל'], ['eventType', 'סוג אירוע'], ['eventDate', 'תאריך מבוקש'], ['kids', 'ילדים'], ['childAge', 'גיל'], ['message', 'הודעה'], ['note', 'הערה']];
@@ -499,13 +517,25 @@ async function viewInquiries(v) {
     a.download = 'inquiries.csv';
     a.click();
   };
-  v.querySelector('.rows').onclick = async (e) => {
+  const table = v.querySelector('.inq-table');
+  if (table) table.onclick = async (e) => {
+    const sb = e.target.closest('[data-setst]');
+    if (sb) {
+      const i = S.inquiries.find((x) => x.id === sb.dataset.id);
+      if (i.status === sb.dataset.setst) return;
+      sb.closest('.st-btns').querySelectorAll('button').forEach((b) => (b.disabled = true));
+      const r = await api(`inquiries/${i.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: sb.dataset.setst }) });
+      if (!r.ok) { toast(r.data.error || 'שגיאה'); return viewInquiries(v); }
+      Object.assign(i, r.data.inquiry);
+      toast(`הסטטוס עודכן: ${INQ_STATUS[i.status][0]} ✓`);
+      return viewInquiries(v);
+    }
     const o = e.target.closest('[data-open]');
     if (o) { S.edit = S.edit === o.dataset.open ? null : o.dataset.open; return viewInquiries(v); }
     const u = e.target.closest('[data-upd]');
     if (u) {
       const box = u.closest('.inq');
-      const r = await api(`inquiries/${u.dataset.upd}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: $('[data-st]', box).value, note: $('[data-note]', box).value }) });
+      const r = await api(`inquiries/${u.dataset.upd}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note: $('[data-note]', box).value }) });
       if (!r.ok) return toast(r.data.error || 'שגיאה');
       Object.assign(S.inquiries.find((x) => x.id === u.dataset.upd), r.data.inquiry);
       toast('עודכן ✓');
