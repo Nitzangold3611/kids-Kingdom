@@ -18,7 +18,10 @@
    "instagram": "",
    "facebook": "",
    "tiktok": ""
-  }
+  },
+  "bgEnabled": true,
+  "bgImage": "",
+  "bgVeil": 60
  },
  "hours": [
   {

@@ -48,6 +48,13 @@ img { max-width: 100%; height: auto; display: block; }
   background-size: 420px 320px;
 }
 
+/* parallax background (playground picture behind the content) */
+.bg-parallax { position: fixed; top: 0; left: 0; right: 0; height: 160vh; z-index: -1; background: var(--bg-img) center top / cover no-repeat; will-change: transform; pointer-events: none; }
+.bg-parallax::after { content: ""; position: absolute; inset: 0; background: rgb(255 249 238 / var(--bg-veil, .6)); }
+body.has-bg { background: transparent; }
+html:has(body.has-bg) { background: var(--cream); }
+body.has-bg .hero, body.has-bg .confetti:not(.page-hero *) { background-image: none; }
+
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 24px; font: 700 1rem var(--font); cursor: pointer; text-decoration: none; color: #fff; background: var(--magenta); box-shadow: 0 4px 0 rgb(0 0 0 / .15); transition: transform .15s, box-shadow .15s; }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(0 0 0 / .15); }

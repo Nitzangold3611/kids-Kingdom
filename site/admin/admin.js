@@ -409,6 +409,14 @@ function viewSettings(v) {
       <label class="f-field wide"><span>מחיר כניסה / הערה בדף הבית</span><input data-f="entryNote" value="${esc(s.entryNote || '')}"></label>
       <label class="f-field wide"><span>הודעה בראש האתר (ריק = מוסתרת)</span><input data-f="announcement" value="${esc(s.announcement || '')}" placeholder="למשל: סגורים מחר לרגל אירוע פרטי"></label>
     </div></section>
+    <section class="panel"><h2>רקע האתר</h2>
+      <p class="muted">תמונה מאחורי התוכן, שזזה לאט כשגוללים. בלי תמונה – מוצג איור המשחקייה. מומלץ תמונה לאורך (למשל 1200×2000).</p>
+      <div class="row-form">
+        <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
+        <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
+        <label class="f-field"><span>שכבת הבהרה מעל התמונה (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
+      </div></section>
     <section class="panel"><h2>התקשרות ורשתות</h2><div class="row-form">
       ${F('phone', 'טלפון', 'ltr')}${F('email', 'מייל', 'ltr')}${F('whatsapp', 'מספר וואטסאפ', 'ltr')}
       <label class="f-field wide"><span>הודעת פתיחה בוואטסאפ</span><input data-f="whatsappMessage" value="${esc(s.whatsappMessage || '')}"></label>
@@ -425,6 +433,14 @@ function viewSettings(v) {
       clearTimeout(viewSettings.t);
       viewSettings.t = setTimeout(() => { $('#map-prev').src = `https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed`; }, 800);
     }
+  });
+  v.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bgpreset]');
+    if (!b) return;
+    s.bgImage = b.dataset.bgpreset;
+    if (b.dataset.bgpreset && (s.bgVeil ?? 60) < 75) s.bgVeil = 75; // the photo is dark – more veil keeps text readable
+    markDirty();
+    viewSettings(v);
   });
   $('#copy-prod')?.addEventListener('click', async () => {
     if (!confirm('להחליף את התוכן של סביבת הבדיקות בתוכן של האתר האמיתי?')) return;
