@@ -17,7 +17,7 @@ export function validateContent(c) {
       if (h.closed) return;
       const day = `יום ${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'][h.day]}׳`;
       if (!TIME.test(h.open || '') || !TIME.test(h.close || '')) e.push(`שעות פעילות: ${day} – שעת פתיחה/סגירה חסרה`);
-      if ((h.open2 || h.close2) && (!TIME.test(h.open2 || '') || !TIME.test(h.close2 || ''))) e.push(`שעות פעילות: ${day} – משמרת שנייה לא שלמה`);
+      if (TIME.test(h.open || '') && TIME.test(h.close || '') && h.close <= h.open) e.push(`שעות פעילות: ${day} – שעת הסגירה לפני שעת הפתיחה`);
     });
   (c.specialHours || []).forEach((h) => {
     if (!DATE.test(h.date || '')) e.push('שעות מיוחדות: תאריך חסר');

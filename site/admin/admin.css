@@ -55,7 +55,7 @@ body.admin { background: #f6f3ee; }
 .faq-row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; }
 .faq-row input { font: inherit; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 @media (max-width: 600px) { .faq-row { grid-template-columns: 1fr auto; } .faq-row [data-a] { grid-column: 1; } }
-.hours-edit { width: 100%; border-collapse: collapse; min-width: 720px; }
+.hours-edit { width: 100%; border-collapse: collapse; min-width: 480px; }
 .hours-edit th, .hours-edit td { padding: 6px 4px; text-align: start; border-bottom: 1px solid var(--line); }
 .hours-edit input[type=time], .hours-edit input:not([type]) { font: inherit; border: 2px solid var(--line); border-radius: 10px; padding: 5px 8px; width: 100%; }
 .hours-edit input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--magenta); }

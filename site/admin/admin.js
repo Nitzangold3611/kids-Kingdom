@@ -104,6 +104,12 @@ async function start() {
   S.content = r.data;
   S.base = r.data.version;
   for (const l of Object.values(LISTS)) getPath(l.path)?.sort(byOrder);
+  // one opening and one closing time per day: an old second shift becomes the day's closing time
+  for (const h of S.content.hours || []) {
+    if (h.close2 && (!h.close || h.close2 > h.close)) h.close = h.close2;
+    delete h.open2;
+    delete h.close2;
+  }
   S.view = location.hash.slice(1) || 'inquiries';
   shell();
 }
@@ -375,11 +381,11 @@ function viewPages(v) {
 function viewHours(v) {
   const hours = [...S.content.hours].sort((a, b) => a.day - b.day);
   v.innerHTML = `<div class="view-head"><h1>שעות פעילות</h1></div>
-    <p class="muted">משמרת שנייה (למשל בוקר ואחה״צ) – אופציונלית. השעות מוצגות בתחתית כל עמוד, עם ״פתוח עכשיו״.</p>
-    <div class="panel" style="overflow-x:auto"><table class="hours-edit"><thead><tr><th>יום</th><th>סגור</th><th>פתיחה</th><th>סגירה</th><th>פתיחה 2</th><th>סגירה 2</th><th>הערה</th></tr></thead><tbody>
+    <p class="muted">שעת פתיחה ושעת סגירה לכל יום. השעות מוצגות בתחתית כל עמוד, עם ״פתוח עכשיו״.</p>
+    <div class="panel" style="overflow-x:auto"><table class="hours-edit"><thead><tr><th>יום</th><th>סגור</th><th>פתיחה</th><th>סגירה</th><th>הערה</th></tr></thead><tbody>
       ${hours.map((h) => `<tr data-day="${h.day}"><th>${DAYS[h.day]}</th>
         <td><input type="checkbox" data-k="closed" ${h.closed ? 'checked' : ''} aria-label="${DAYS[h.day]} סגור"></td>
-        ${['open', 'close', 'open2', 'close2'].map((k) => `<td><input type="time" data-k="${k}" value="${esc(h[k] || '')}" ${h.closed ? 'disabled' : ''} aria-label="${DAYS[h.day]} ${k}"></td>`).join('')}
+        ${['open', 'close'].map((k) => `<td><input type="time" data-k="${k}" value="${esc(h[k] || '')}" ${h.closed ? 'disabled' : ''} aria-label="${DAYS[h.day]} ${k === 'open' ? 'פתיחה' : 'סגירה'}"></td>`).join('')}
         <td><input data-k="note" value="${esc(h.note || '')}" aria-label="${DAYS[h.day]} הערה"></td></tr>`).join('')}
     </tbody></table></div>
     <div id="special" style="margin-top:28px"></div>`;
