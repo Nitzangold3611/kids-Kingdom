@@ -1,0 +1,17 @@
+{
+  "id": "/register",
+  "name": "ממלכת הילדים – קופה",
+  "short_name": "קופה – ממלכה",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/register?scan=1",
+  "scope": "/register",
+  "display": "standalone",
+  "background_color": "#3b2a7a",
+  "theme_color": "#3b2a7a",
+  "icons": [
+    { "src": "/assets/img/register-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/register-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/register-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

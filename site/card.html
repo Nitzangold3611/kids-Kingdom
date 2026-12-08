@@ -8,8 +8,13 @@
   <meta name="theme-color" content="#d6339a">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="icon" href="/assets/img/card-favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/img/card-apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="הכרטיסייה שלי">
+  <!-- each card gets its own home-screen manifest, so the saved icon opens this card -->
+  <script>document.write('<link rel="manifest" href="/api/card-manifest/' + encodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '') + '">');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Varela+Round&display=swap">

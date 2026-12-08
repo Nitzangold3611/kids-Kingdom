@@ -1,8 +1,11 @@
 // Register screen (/register) – for the playground's phone/tablet: scan a customer's card, use entries,
 // load a new card after payment, find a card by phone / number, open a card for a new customer.
+import { installApp, standalone, registerSW } from './install.js';
 import { $, esc, toast, getContent } from './common.js';
 import { staffPanel, entriesHTML } from './card-ui.js';
 
+registerSW();
+document.addEventListener('click', (e) => { if (e.target.closest('[data-scannext]')) scan(); });
 const root = $('#reg');
 let types = [];
 let cardStyle = 'candy';
@@ -33,8 +36,9 @@ async function home() {
     <header style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px">
       <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267" style="height:46px;width:auto">
       <h1 style="font-size:1.4rem;margin:0">קופה</h1>
-      <button class="btn btn-ghost btn-sm" type="button" id="logout">יציאה</button></header>
-    <button class="btn" style="width:100%;font-size:1.2rem;padding:16px" type="button" id="scan">📷 סריקת כרטיסייה</button>
+      <span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" type="button" id="reg-install" ${standalone() ? 'hidden' : ''}>📲 לאייקון</button><button class="btn btn-ghost btn-sm" type="button" id="logout">יציאה</button></span></header>
+    <button class="btn scan-big" type="button" id="scan"><span aria-hidden="true">📷</span> סריקת כרטיסייה</button>
+    <p class="muted center" style="font-size:.88rem;margin:8px 0 0">טיפ: אפשר לסרוק גם עם המצלמה הרגילה של הטלפון – הכרטיסייה תיפתח עם כפתורי הניקוב.</p>
     <form class="panel" id="find" style="margin-top:14px;display:flex;gap:10px;align-items:end;flex-wrap:wrap">
       <label class="f-field" style="flex:1;min-width:200px"><span>חיפוש לפי שם, טלפון או מספר כרטיסייה</span>
         <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="נועה / 050… / 4827"></label>
@@ -57,6 +61,8 @@ async function home() {
     login();
   };
   $('#scan').onclick = scan;
+  $('#reg-install').onclick = () => installApp({ title: 'הקופה על מסך הבית', icon: '/assets/img/register-icon-192.png', text: 'אייקון של הקופה בטלפון של המשחקייה – נפתח ישר למצלמה לסריקת כרטיסיות.', what: 'והקופה על המסך 🎉' });
+  if (new URLSearchParams(location.search).get('scan') === '1' && !sessionStorage.getItem('kk-autoscan')) { sessionStorage.setItem('kk-autoscan', '1'); scan(); }
   $('#find').onsubmit = async (e) => {
     e.preventDefault();
     const raw = $('#q').value.trim();
@@ -132,39 +138,59 @@ function showResult(card, error, justOpened = false) {
       <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:0">
         <a class="btn ${justOpened ? 'btn-wa' : 'btn-ghost'} btn-sm" href="${wa}" target="_blank" rel="noopener">שליחת הקישור ללקוח בוואטסאפ</a>
         <a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank" rel="noopener">פתיחת הכרטיסייה</a></p></section>
-    <div id="staff" style="margin-top:14px"></div>`;
+    <div id="staff" style="margin-top:14px"></div>
+    <button class="btn scan-big scan-next" type="button" data-scannext><span aria-hidden="true">📷</span> סריקת הלקוח הבא</button>`;
   staffPanel($('#staff'), card, types, (fresh) => showResult(fresh));
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// ---------- camera scanner (BarcodeDetector where available, jsQR otherwise) ----------
+// ---------- camera scanner: full screen, BarcodeDetector where available, jsQR otherwise ----------
 let stream;
 async function scan() {
-  const box = $('#scanner');
-  box.hidden = false;
-  box.innerHTML = `<div class="panel" style="margin-top:14px;text-align:center"><video playsinline muted style="width:100%;border-radius:18px;background:#000"></video>
-    <p>מכוונים את המצלמה לקוד שבטלפון של הלקוח</p><button class="btn btn-ghost" type="button" id="cam-close">סגירה</button></div>`;
+  document.querySelector('.scan-full')?.remove();
+  const box = document.createElement('div');
+  box.className = 'scan-full';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'סריקת כרטיסייה');
+  box.innerHTML = `<video playsinline muted autoplay></video>
+    <div class="scan-frame" aria-hidden="true"><span class="scan-line"></span></div>
+    <p class="scan-hint">מכוונים את המצלמה לקוד שבטלפון של הלקוח</p>
+    <div class="scan-bar"><button type="button" class="scan-btn" id="cam-torch" hidden aria-label="פנס">🔦</button><button type="button" class="scan-btn scan-close" id="cam-close">✕ סגירה</button></div>`;
+  document.body.append(box);
+  document.body.style.overflow = 'hidden';
+  let done = false;
   const stop = () => {
+    done = true;
     stream?.getTracks().forEach((t) => t.stop());
-    box.hidden = true;
-    box.innerHTML = '';
+    box.remove();
+    document.body.style.overflow = '';
   };
-  $('#cam-close').onclick = stop;
+  box.querySelector('#cam-close').onclick = stop;
+  addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { stop(); removeEventListener('keydown', esc); } });
   const video = box.querySelector('video');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
   } catch {
     stop();
-    return toast('אין גישה למצלמה – אפשר לסרוק עם אפליקציית המצלמה או לחפש לפי מספר');
+    return toast('אין גישה למצלמה – אשרו גישה למצלמה בדפדפן, או חפשו לפי מספר / שם');
   }
   video.srcObject = stream;
-  await video.play();
+  await video.play().catch(() => {});
+  // torch (Android Chrome)
+  const track = stream.getVideoTracks()[0];
+  if (track?.getCapabilities?.().torch) {
+    let on = false;
+    const tb = box.querySelector('#cam-torch');
+    tb.hidden = false;
+    tb.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); tb.classList.toggle('on', on); };
+  }
   let detect;
   if ('BarcodeDetector' in window) {
     const bd = new window.BarcodeDetector({ formats: ['qr_code'] });
     detect = async () => (await bd.detect(video))[0]?.rawValue;
   } else {
     await new Promise((ok, fail) => {
+      if (window.jsQR) return ok();
       const s = document.createElement('script');
       s.src = '/assets/js/vendor/jsQR.js';
       s.onload = ok;
@@ -174,23 +200,27 @@ async function scan() {
     const cv = document.createElement('canvas');
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     detect = async () => {
-      cv.width = video.videoWidth;
-      cv.height = video.videoHeight;
-      ctx.drawImage(video, 0, 0);
-      return window.jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data;
+      if (!video.videoWidth) return null;
+      const scale = Math.min(1, 720 / video.videoWidth);
+      cv.width = video.videoWidth * scale;
+      cv.height = video.videoHeight * scale;
+      ctx.drawImage(video, 0, 0, cv.width, cv.height);
+      return window.jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' })?.data;
     };
   }
   const tick = async () => {
-    if (box.hidden) return;
+    if (done) return;
     const text = await detect().catch(() => null);
+    // the card QR is a link …/k/<token>; a typed / printed 4-digit card number also works
     const m = text && text.match(/\/k\/([a-zA-Z0-9]{16})/);
     if (m) {
-      stop();
+      box.classList.add('hit');
       navigator.vibrate?.(80);
+      setTimeout(stop, 180);
       const r = await api(`register/find?token=${m[1]}`);
       return r.ok ? showResult(r.data.card) : showResult(null, r.data.error);
     }
-    setTimeout(tick, 250);
+    setTimeout(tick, 150);
   };
   tick();
 }

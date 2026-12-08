@@ -2,6 +2,9 @@
 // this phone, the staff panel appears under the card – scanning the QR with the phone camera lands here.
 import { initLayout, $, esc } from './common.js';
 import { qrSVG, entriesHTML, historyHTML, staffPanel } from './card-ui.js';
+import { saveCardBox, registerSW } from './install.js';
+
+registerSW();
 
 const site = await initLayout();
 const cardStyle = site?.settings?.cardStyle || 'candy';
@@ -14,7 +17,14 @@ let timer;
 
 async function load() {
   const res = await fetch(`/api/card/${encodeURIComponent(token)}`, { cache: 'no-store' }).catch(() => null);
-  if (!res?.ok) {
+  if (!res) {
+    // no internet and no saved copy yet
+    if (!root.querySelector('.pc-ticket')) root.innerHTML = '<div class="panel" style="text-align:center"><h1>אין חיבור לאינטרנט</h1><p>נסו שוב בעוד רגע. אחרי שהכרטיסייה נפתחה פעם אחת היא תעבוד גם בלי אינטרנט.</p></div>';
+    clearTimeout(timer);
+    timer = setTimeout(load, 15000);
+    return;
+  }
+  if (!res.ok) {
     root.innerHTML = '<div class="panel" style="text-align:center"><h1>הכרטיסייה לא נמצאה</h1><p>בדקו שהקישור מלא, או בקשו אותו שוב בקופה.</p></div>';
     return;
   }
@@ -32,10 +42,12 @@ async function load() {
           <div><p class="pc-scan">📷 מציגים בכניסה לסריקה</p><p class="pc-short" dir="ltr">#${esc(c.short)}</p><p class="muted" style="margin:0;font-size:.85rem">אפשר גם לומר בקופה את מספר הכרטיסייה</p></div>
         </div>
       </section>
+      <div id="pc-save"></div>
       <div id="pc-staff" style="margin-top:18px"></div>
       <section class="panel" style="margin-top:18px"><h2 style="font-size:1.3rem">🎉 ההיסטוריה שלי</h2><div id="pc-hist"></div>
         <p class="muted" style="font-size:.9rem">שמרו את הקישור לעמוד הזה (או הוסיפו אותו למסך הבית) כדי להגיע לכרטיסייה מהר. <a href="/terms">תקנון</a></p></section>`;
     $('#pc-qr').innerHTML = await qrSVG(link, 170);
+    if (!staff) saveCardBox($('#pc-save'), { link, name: c.name });
   }
   $('#pc-entries').innerHTML = entriesHTML(c, cardStyle);
   $('#pc-hist').innerHTML = historyHTML(c.history);
