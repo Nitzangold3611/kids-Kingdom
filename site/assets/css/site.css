@@ -474,3 +474,45 @@ html:has(body.theme-dark) { background: #000; }
 .theme-dark .pc-perf::before, .theme-dark .pc-perf::after { background: #000; }
 /* the client wants a plain black background: no playground photo behind the content in the dark theme */
 .theme-dark .bg-parallax { display: none; }
+
+/* ===== gray / colourful / white themes (light text colours, different page backgrounds; no playground photo) ===== */
+body.theme-gray { --cream: #f1f2f5; background: #e6e7eb; }
+body.theme-white { --cream: #f6f4fa; --line: #e7e2ee; background: #fff; }
+body.theme-color {
+  --cream: #fff3fa; background-color: #fff6e0;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgb(242 207 74 / .55) 0 7px, transparent 8px),
+    radial-gradient(circle at 72% 8%, rgb(214 51 154 / .35) 0 6px, transparent 7px),
+    radial-gradient(circle at 90% 62%, rgb(74 99 181 / .35) 0 8px, transparent 9px),
+    radial-gradient(circle at 28% 78%, rgb(34 163 90 / .35) 0 6px, transparent 7px),
+    radial-gradient(circle at 52% 40%, rgb(240 138 62 / .35) 0 5px, transparent 6px),
+    linear-gradient(160deg, #ffd9ec 0%, #fff1c4 30%, #d6f5e2 62%, #dbe4ff 100%);
+  background-size: 420px 320px, 420px 320px, 420px 320px, 420px 320px, 420px 320px, 100% 100%;
+  background-attachment: fixed;
+}
+html:has(body.theme-gray) { background: #e6e7eb; } html:has(body.theme-white) { background: #fff; } html:has(body.theme-color) { background: #fff6e0; }
+.theme-gray .bg-parallax, .theme-white .bg-parallax, .theme-color .bg-parallax { display: none; }
+.theme-gray .page-hero::after { background: #e6e7eb; }
+.theme-white .page-hero::after { background: #fff; }
+.theme-color .page-hero::after { display: none; }
+.theme-gray .cat-nav { background: rgb(230 231 235 / .95); }
+.theme-white .cat-nav { background: rgb(255 255 255 / .95); }
+.theme-color .cat-nav { background: transparent; }
+.theme-white .why, .theme-white .panel, .theme-white .faq details, .theme-white .item, .theme-white .steps li, .theme-white .hero-art .box, .theme-white .promo, .theme-white .ctype {
+  box-shadow: 0 6px 22px rgb(43 36 64 / .08), inset 0 0 0 1px var(--line); }
+.theme-white .site-header { box-shadow: 0 1px 0 var(--line); }
+.theme-color .site-header { background: rgb(255 255 255 / .92); }
+.theme-dark .pc-perf::before, .theme-dark .pc-perf::after { background: #000; }
+.theme-gray .pc-perf::before, .theme-gray .pc-perf::after { background: #e6e7eb; }
+.theme-white .pc-perf::before, .theme-white .pc-perf::after { background: #fff; }
+
+/* version switcher for showing the client /a /b /c /d */
+.theme-preview { position: fixed; bottom: 14px; right: 50%; transform: translateX(50%); z-index: 60; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+  max-width: calc(100vw - 110px); background: #fff; color: #2b2440; border-radius: 999px; padding: 6px 8px 6px 14px; box-shadow: 0 8px 30px rgb(0 0 0 / .35); font-size: .88rem; }
+.theme-preview span { font-weight: 700; }
+.theme-preview a { text-decoration: none; color: inherit; border-radius: 999px; padding: 4px 10px; border: 2px solid #e7e2ee; white-space: nowrap; }
+.theme-preview a b { color: #d6339a; }
+.theme-preview a.on { background: #d6339a; border-color: #d6339a; color: #fff; }
+.theme-preview a.on b { color: #fff; }
+.theme-preview button { border: 0; background: #f1eef6; color: #2b2440; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; }
+@media (max-width: 640px) { .theme-preview a { padding: 3px 8px; } .theme-preview a:not(.on) { font-size: 0; } .theme-preview a:not(.on) b { font-size: .9rem; } }

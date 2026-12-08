@@ -478,7 +478,11 @@ function viewSettings(v) {
       <p class="muted">תמונה מאחורי התוכן, שזזה לאט כשגוללים. בלי תמונה – מוצג איור המשחקייה. מומלץ תמונה לאורך (למשל 1200×2000).</p>
       <div class="row-form"><label class="f-field"><span>צבע הרקע של האתר</span><select data-f="theme">
         <option value="dark" ${(s.theme || 'dark') === 'dark' ? 'selected' : ''}>⬛ שחור – האתר צבעוני על רקע שחור (בלי תמונת רקע)</option>
-        <option value="light" ${s.theme === 'light' ? 'selected' : ''}>⬜ בהיר (שמנת)</option></select></label></div>
+        <option value="gray" ${s.theme === 'gray' ? 'selected' : ''}>◻️ אפור בהיר</option>
+        <option value="color" ${s.theme === 'color' ? 'selected' : ''}>🌈 צבעוני</option>
+        <option value="white" ${s.theme === 'white' ? 'selected' : ''}>⬜ לבן</option>
+        <option value="light" ${s.theme === 'light' ? 'selected' : ''}>🟨 שמנת (עם תמונת המשחקייה)</option></select>
+        <small class="muted">לפני שבוחרים: אפשר לראות כל גרסה באתר – ‎/a שחור, ‎/b אפור, ‎/c צבעוני, ‎/d לבן</small></label></div>
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
         <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}

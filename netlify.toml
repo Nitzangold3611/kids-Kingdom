@@ -44,6 +44,30 @@
 
 # personal punch card: /k/<secret> → the card page
 [[redirects]]
+  from = "/a"
+  to = "/?theme=dark"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/b"
+  to = "/?theme=gray"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/c"
+  to = "/?theme=color"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/d"
+  to = "/?theme=white"
+  status = 302
+  force = true
+
+[[redirects]]
   from = "/k/*"
   to = "/card.html"
   status = 200

@@ -33,14 +33,45 @@ export const fmt = (n) => `${Number(n).toLocaleString('he-IL')} ₪`;
 
 // ---------- data ----------
 let contentPromise;
-// colour theme: dark (black background) is the default; the last choice is cached so the page does not flash
-function applyTheme(theme) {
-  const dark = theme !== 'light';
-  document.body?.classList.toggle('theme-dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#d6339a');
-  try { localStorage.setItem('kk-theme', dark ? 'dark' : 'light'); } catch {}
+// colour theme (settings.theme): dark = black background (default) · gray · color = colourful · white · light = cream.
+// The last choice is cached so the page does not flash.
+// Preview versions for the client: /a /b /c /d (→ ?theme=…) keep that theme for the whole visit and show a switcher.
+export const THEMES = {
+  dark: { label: 'רקע שחור', bar: '#000000' },
+  gray: { label: 'רקע אפור', bar: '#e6e7eb' },
+  color: { label: 'רקע צבעוני', bar: '#ffd6ec' },
+  white: { label: 'רקע לבן', bar: '#ffffff' },
+  light: { label: 'רקע שמנת', bar: '#d6339a' },
+};
+const PREVIEW = [['a', 'dark'], ['b', 'gray'], ['c', 'color'], ['d', 'white']];
+function previewTheme() {
+  try {
+    const q = new URLSearchParams(location.search).get('theme');
+    if (q && THEMES[q]) sessionStorage.setItem('kk-theme-preview', q);
+    return sessionStorage.getItem('kk-theme-preview');
+  } catch { return null; }
 }
-try { applyTheme(localStorage.getItem('kk-theme') || 'dark'); } catch { applyTheme('dark'); }
+function applyTheme(theme, cache = true) {
+  const t = previewTheme() || (THEMES[theme] ? theme : 'dark');
+  const b = document.body;
+  if (!b) return;
+  for (const k of Object.keys(THEMES)) b.classList.toggle(`theme-${k}`, k === t);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES[t].bar);
+  if (cache && !previewTheme()) try { localStorage.setItem('kk-theme', t); } catch {}
+}
+try { applyTheme(localStorage.getItem('kk-theme') || 'dark', false); } catch { applyTheme('dark', false); }
+/** Version switcher shown only while previewing /a /b /c /d. */
+function previewBar() {
+  const cur = previewTheme();
+  if (!cur) return;
+  const bar = document.createElement('nav');
+  bar.className = 'theme-preview';
+  bar.setAttribute('aria-label', 'גרסאות עיצוב');
+  bar.innerHTML = `<span>גרסה:</span>${PREVIEW.map(([k, t]) => `<a href="/${k}" class="${t === cur ? 'on' : ''}" title="${THEMES[t].label}"><b>${k.toUpperCase()}</b> ${THEMES[t].label}</a>`).join('')}
+    <button type="button" aria-label="סגירת בורר הגרסאות" title="חזרה לעיצוב הרגיל">✕</button>`;
+  bar.querySelector('button').addEventListener('click', () => { try { sessionStorage.removeItem('kk-theme-preview'); } catch {} location.href = location.pathname; });
+  document.body.append(bar);
+}
 
 export function getContent() {
   contentPromise ||= fetch('/api/content', { headers: { Accept: 'application/json' } }).then((r) => {
@@ -306,6 +337,7 @@ export async function initLayout() {
   document.body.insertAdjacentHTML('afterbegin', banners + header(s));
   if (c) parallaxBackground(s);
   if (c) promoPopup(c);
+  previewBar();
   if (c) {
     const path = location.pathname.replace(/\.html$/, '');
     const wa = s.whatsapp ? `<a class="wa-float" href="${waLink(s, WA_BY_PAGE[path])}" target="_blank" rel="noopener" aria-label="שליחת הודעת וואטסאפ">${ICONS.whatsapp}</a>` : '';
