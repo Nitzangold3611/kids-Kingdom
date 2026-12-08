@@ -495,3 +495,16 @@ html { background: #fff6e0; }
 .scan-bar { position: absolute; bottom: max(28px, env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
 .scan-btn { border: 0; border-radius: 999px; padding: 14px 22px; font: 700 1.05rem var(--font); background: rgb(255 255 255 / .92); color: #2b2440; cursor: pointer; }
 .scan-btn.on { background: var(--sun); }
+
+/* one-time card: finished (all entries used / expired) */
+.pc-ticket.pc-done .pc-top { filter: grayscale(.85); opacity: .75; }
+.pc-ticket.pc-done .pc-top::after { content: "נוצלה"; position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg); border: 5px solid var(--cherry); color: var(--cherry); font: 800 2.4rem var(--display); padding: 2px 22px; border-radius: 14px; background: rgb(255 255 255 / .75); letter-spacing: .04em; }
+.pc-over-cust { display: grid; gap: 10px; justify-items: center; max-width: 420px; text-align: center; }
+.pc-over-cust p { margin: 0; }
+.pc-over-title { font: 800 1.45rem var(--display); color: var(--magenta); }
+.pc-over-cust .btn { width: 100%; }
+.pc-over { display: grid; gap: 4px; background: #fff4d6; border-radius: 14px; padding: 12px 16px; }
+.pc-over strong { font-size: 1.15rem; }
+.pc-done-panel .pc-balloons { filter: grayscale(.8); opacity: .7; }
+.ok-box { background: #e8f7ee; color: #17703f; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin: 0 0 10px; }
+.alert.warn { background: #fff4d6; color: #7a5a00; }

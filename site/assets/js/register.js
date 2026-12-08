@@ -83,12 +83,13 @@ async function home() {
     if (!r.ok) {
       err.hidden = false;
       err.textContent = r.data.error || 'שגיאה';
+      if (r.data.card) showResult(r.data.card); // the customer already has an active card – show it
       return;
     }
     err.hidden = true;
     $('#new-box').open = false;
     e.target.reset();
-    toast(r.data.existed ? 'ללקוח כבר הייתה כרטיסייה – הכניסות נוספו לה ✓' : 'הכרטיסייה נפתחה ✓');
+    toast(r.data.renewed ? 'הכרטיסייה הקודמת נגמרה – נפתחה כרטיסייה חדשה ✓' : 'הכרטיסייה נפתחה ✓');
     showResult(r.data.card, null, true);
   };
 }
@@ -106,11 +107,11 @@ async function searchList(q) {
   }
   box.innerHTML = `<section class="panel"><h2 style="font-size:1.2rem;margin-bottom:8px">נמצאו ${list.length} כרטיסיות</h2>
     <table class="res-table"><thead><tr><th>שם מלא</th><th>נייד</th><th>מס׳ כרטיסייה</th><th>נשארו</th><th></th></tr></thead><tbody>
-    ${list.map((c) => `<tr class="${c.expired ? 'exp' : ''}">
+    ${list.sort((a, b) => (a.finished === b.finished ? 0 : a.finished ? 1 : -1)).map((c) => `<tr class="${c.finished ? 'exp' : ''}">
       <td data-l="שם מלא"><strong>${esc(c.name)}</strong></td>
       <td data-l="נייד" class="tel"><span dir="ltr">${esc(c.phone.replace(/^(\d{3})(\d+)$/, '$1-$2'))}</span></td>
       <td data-l="מס׳ כרטיסייה" class="num">#${esc(c.short)}</td>
-      <td data-l="נשארו">${c.remaining}/${c.total}${c.expired ? ' <small class="bad">פג תוקף</small>' : ''}</td>
+      <td data-l="נשארו">${c.finished ? `<small class="bad">${c.renewed ? 'נוצלה · חודשה' : c.expired && c.remaining ? 'פג תוקף' : 'נוצלה'}</small>` : `${c.remaining}/${c.total}`}</td>
       <td class="act"><button class="btn btn-sm" type="button" data-open="${esc(c.token)}">כניסה לכרטיסייה ←</button></td></tr>`).join('')}
     </tbody></table></section>`;
   box.onclick = async (e) => {
@@ -134,13 +135,13 @@ function showResult(card, error, justOpened = false) {
   const link = `${location.origin}/k/${card.token}`;
   const msg = `היי ${card.name}, זו הכרטיסייה הדיגיטלית שלך בממלכת הילדים 👑\n${link}\nשמרו את הקישור – ומציגים את הקוד בכל כניסה.`;
   const wa = `https://wa.me/972${card.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
-  box.innerHTML = `<section class="panel" style="text-align:center">${entriesHTML(card, cardStyle)}
+  box.innerHTML = `${justOpened ? `<p class="ok-box">✓ נפתחה כרטיסייה חדשה #${esc(card.short)} – שלחו ללקוח את הקישור החדש בוואטסאפ</p>` : ''}<section class="panel ${card.finished ? 'pc-done-panel' : ''}" style="text-align:center">${entriesHTML(card, cardStyle)}
       <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:0">
         <a class="btn ${justOpened ? 'btn-wa' : 'btn-ghost'} btn-sm" href="${wa}" target="_blank" rel="noopener">שליחת הקישור ללקוח בוואטסאפ</a>
         <a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank" rel="noopener">פתיחת הכרטיסייה</a></p></section>
     <div id="staff" style="margin-top:14px"></div>
     <button class="btn scan-big scan-next" type="button" data-scannext><span aria-hidden="true">📷</span> סריקת הלקוח הבא</button>`;
-  staffPanel($('#staff'), card, types, (fresh) => showResult(fresh));
+  staffPanel($('#staff'), card, types, (fresh, renewed) => showResult(fresh, null, renewed));
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 

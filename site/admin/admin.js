@@ -642,7 +642,7 @@ async function viewCards(v) {
     const q = $('#c-q').value.trim().toLowerCase();
     const list = S.cards.filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '~') || c.short === q);
     $('#clist').innerHTML = list.length ? `<ul class="rows">${list.map((c) => `<li class="row-item ${S.edit === c.token ? 'editing' : ''}">
-      <div class="row-head"><span class="badge" style="background:${c.expired ? '#ccc' : c.remaining ? 'var(--grass)' : 'var(--sun)'}">${c.remaining}/${c.total}</span>
+      <div class="row-head"><span class="badge" style="background:${c.finished ? '#ccc' : 'var(--grass)'}">${c.finished ? 'נוצלה' : `${c.remaining}/${c.total}`}</span>
         <button type="button" class="row-title" data-card="${c.token}"><strong>${esc(c.name)} · <span dir="ltr">${esc(c.phone)}</span></strong><small>#${esc(c.short)} · ${c.expires ? `תוקף ${dateIL(c.expires)}` : ''}${c.expired ? ' (פג)' : ''}${c.lastVisit ? ` · ביקור אחרון ${new Date(c.lastVisit).toLocaleDateString('he-IL')}` : ''}</small></button></div>
       ${S.edit === c.token ? `<div class="inq" style="text-align:center">${entriesHTML(c, S.content.settings.cardStyle || 'candy')}
         <div class="row-form" style="text-align:start"><label class="f-field"><span>תיקון ידני – כניסות שנשארו</span><input type="number" min="0" data-rem value="${c.remaining}"></label>
@@ -736,7 +736,7 @@ async function viewClub(v) {
         <td dir="ltr" style="text-align:start"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></td>
         <td><span dir="ltr">${esc(m.phone || '—')}</span></td>
         <td>${fmtD(m.joinedAt)}<br><small class="muted">${esc(SRC[String(m.source || '').replace(/-.*/, '')] || m.source || '')}</small></td>
-        <td>${m.card ? `<a href="/k/${m.card.token}" target="_blank" class="card-chip">🎟️ #${esc(m.card.short)} · ${m.card.remaining}/${m.card.total}</a>` : `<button type="button" class="btn btn-sm" data-mkcard="${m.id}">➕ יצירת כרטיסייה</button>`}</td>
+        <td>${m.card && !m.card.finished ? `<a href="/k/${m.card.token}" target="_blank" class="card-chip">🎟️ #${esc(m.card.short)} · ${m.card.remaining}/${m.card.total}</a>` : `${m.card ? `<a href="/k/${m.card.token}" target="_blank" class="card-chip done">#${esc(m.card.short)} נוצלה</a><br>` : ''}<button type="button" class="btn btn-sm" data-mkcard="${m.id}">${m.card ? '🔄 חידוש כרטיסייה' : '➕ יצירת כרטיסייה'}</button>`}</td>
         <td style="white-space:nowrap">${m.status === 'active' ? `<button type="button" class="btn btn-ghost btn-sm" data-cst="${m.id}" data-to="removed">הסרה מהדיוור</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-cst="${m.id}" data-to="active">החזרה</button>`}
           <button type="button" class="icon-x" data-cdel="${m.id}" title="מחיקה לצמיתות (בקשת פרטיות)" aria-label="מחיקת ${esc(m.name)}">🗑️</button></td></tr>
         ${S.mk === m.id ? `<tr class="mk-row"><td colspan="7"><div class="mk-box">
@@ -768,11 +768,11 @@ async function viewClub(v) {
       const card = res.data.card;
       const m = S.club.find((x) => x.id === go.dataset.mkgo);
       m.phone = card.phone;
-      m.card = { token: card.token, short: card.short, remaining: card.remaining, total: card.total };
+      m.card = { token: card.token, short: card.short, remaining: card.remaining, total: card.total, finished: false };
       S.cards = null; // the cards screen reloads its list
       const link = `${location.origin}/k/${card.token}`;
       const wa = `https://wa.me/972${card.phone.slice(1)}?text=${encodeURIComponent(`היי ${m.name.split(' ')[0]}, הנה הכרטיסייה הדיגיטלית שלך ב${S.content.settings.name || 'ממלכת הילדים'} 🎟️\n${link}\nמציגים את הקוד בכניסה ונהנים!`)}`;
-      $('#mk-res').innerHTML = `<p class="ok-box">✓ ${res.data.existed ? 'הכניסות נטענו לכרטיסייה הקיימת' : 'הכרטיסייה נוצרה'} · #${esc(card.short)} · ${card.remaining} כניסות</p>
+      $('#mk-res').innerHTML = `<p class="ok-box">✓ ${res.data.renewed ? 'נפתחה כרטיסייה חדשה (הקודמת נגמרה)' : 'הכרטיסייה נוצרה'} · #${esc(card.short)} · ${card.remaining} כניסות</p>
         <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">שליחת הקישור בוואטסאפ</a><a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank">פתיחת הכרטיסייה</a><button type="button" class="btn btn-ghost btn-sm" data-mkcancel>סגירה</button></p>`;
       return;
     }

@@ -84,38 +84,57 @@ export const historyHTML = (list) =>
     ? `<ul class="pc-hist">${list.map((h) => `<li><span>${h.type === 'use' ? `🎉 כניסה${h.n > 1 ? ` של ${h.n} ילדים` : ''}` : `🎁 נטענו ${h.n} כניסות${h.typeName ? ` (${esc(h.typeName)})` : ''}`}</span><time>${when(h.at)}</time></li>`).join('')}</ul>`
     : '<p class="muted">עוד אין כניסות.</p>';
 
-/** Staff panel inside `root` for a card (from the register API). onChange(newData) after each action. */
+/** Staff panel inside `root` for a card (from the register API). onChange(card, renewed) after each action.
+ *  Cards are one-time: a finished card (all entries used / expired) can only be renewed = a new card. */
 export function staffPanel(root, card, types, onChange) {
-  root.innerHTML = `<section class="panel" aria-label="פעולות קופה">
-    <h2 style="font-size:1.3rem">🧾 קופה – ${esc(card.name)} <small class="muted">#${esc(card.short)}</small></h2>
-    <p class="muted" style="margin-top:0">טלפון: <span dir="ltr">${esc(card.phone)}</span> · נשארו ${card.remaining} · ${card.expires ? `תוקף ${dateIL(card.expires)}` : ''}</p>
-    ${card.expired ? '<p class="alert">תוקף הכרטיסייה פג – אפשר לטעון כרטיסייה חדשה</p>' : ''}
-    <div style="display:flex;flex-wrap:wrap;gap:10px">
-      ${[1, 2, 3].map((n) => `<button class="btn btn-grass" style="font-size:1.15rem;padding:14px 22px" type="button" data-use="${n}" ${card.expired || card.remaining < n ? 'disabled' : ''}>${n === 1 ? 'כניסה אחת' : `${n} ילדים`}</button>`).join('')}
-    </div>
-    <details style="margin-top:14px"><summary><strong>➕ טעינת כרטיסייה (אחרי תשלום)</strong></summary>
+  const head = `<h2 style="font-size:1.3rem">🧾 קופה – ${esc(card.name)} <small class="muted">#${esc(card.short)}</small></h2>
+    <p class="muted" style="margin-top:0">טלפון: <span dir="ltr">${esc(card.phone)}</span> · נשארו ${card.remaining} מתוך ${card.total} · ${card.expires ? `תוקף ${dateIL(card.expires)}` : ''}</p>`;
+  let body;
+  if (card.renewedTo) {
+    body = `<p class="alert warn">הכרטיסייה הזו נגמרה וכבר חודשה – ללקוח יש כרטיסייה חדשה.</p>
+      <button class="btn btn-sky" type="button" data-goto="${esc(card.renewedTo)}">לכרטיסייה החדשה ←</button>`;
+  } else if (card.finished) {
+    body = `<div class="pc-over"><strong>🏁 ${card.expired && card.remaining > 0 ? 'תוקף הכרטיסייה פג' : 'כל הכניסות בכרטיסייה נוצלו'}</strong><span>הכרטיסייה לא בתוקף יותר. אחרי תשלום – פותחים כרטיסייה חדשה ללקוח (קישור ומספר חדשים):</span></div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">
-        ${types.map((t) => `<button class="btn btn-sky btn-sm" type="button" data-load="${esc(t.id)}">${esc(t.name)} · ${t.price} ₪</button>`).join('')}
-      </div></details>
-    ${card.canUndo ? '<button class="btn btn-ghost btn-sm" style="margin-top:14px" type="button" data-undo>↩ ביטול הפעולה האחרונה</button>' : ''}
+        ${types.map((t) => `<button class="btn btn-sky" type="button" data-renew="${esc(t.id)}">🔄 חידוש: ${esc(t.name)} · ${t.price} ₪</button>`).join('')}
+      </div>`;
+  } else {
+    body = `<div style="display:flex;flex-wrap:wrap;gap:10px">
+      ${[1, 2, 3].map((n) => `<button class="btn btn-grass" style="font-size:1.15rem;padding:14px 22px" type="button" data-use="${n}" ${card.remaining < n ? 'disabled' : ''}>${n === 1 ? 'כניסה אחת' : `${n} ילדים`}</button>`).join('')}
+    </div>
+    ${card.remaining <= 2 ? `<p class="muted" style="margin:10px 0 0">⚠️ נשארו ${card.remaining} – כשהכרטיסייה נגמרת היא לא בתוקף, ומחדשים בכרטיסייה חדשה.</p>` : ''}`;
+  }
+  root.innerHTML = `<section class="panel" aria-label="פעולות קופה">${head}${body}
+    ${card.canUndo && !card.renewedTo ? '<button class="btn btn-ghost btn-sm" style="margin-top:14px" type="button" data-undo>↩ ביטול הפעולה האחרונה</button>' : ''}
   </section>`;
   const call = async (path, body) => {
     const res = await fetch(`/api/admin/register/card/${card.token}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     return { ok: res.ok, out: await res.json().catch(() => ({})) };
   };
   root.onclick = async (e) => {
-    const b = e.target.closest('[data-use], [data-load], [data-undo]');
+    const g = e.target.closest('[data-goto]');
+    if (g) {
+      const res = await fetch(`/api/admin/register/find?token=${g.dataset.goto}`, { cache: 'no-store' });
+      const out = await res.json().catch(() => ({}));
+      return res.ok ? onChange(out.card) : toast(out.error || 'שגיאה');
+    }
+    const b = e.target.closest('[data-use], [data-renew], [data-undo]');
     if (!b || b.disabled) return;
-    if (b.dataset.load) {
-      const t = types.find((x) => x.id === b.dataset.load);
-      if (!confirm(`לטעון ${t.name} (${t.entries} כניסות) לכרטיסייה של ${card.name}? רק אחרי תשלום.`)) return;
+    if (b.dataset.renew) {
+      const t = types.find((x) => x.id === b.dataset.renew);
+      if (!confirm(`לפתוח ל${card.name} כרטיסייה חדשה – ${t.name} (${t.entries} כניסות)? רק אחרי תשלום.`)) return;
     }
     b.disabled = true;
-    const r = b.dataset.use ? await call('use', { n: Number(b.dataset.use) }) : b.dataset.load ? await call('load', { typeId: b.dataset.load }) : await call('undo');
+    const r = b.dataset.use ? await call('use', { n: Number(b.dataset.use) }) : b.dataset.renew ? await call('renew', { typeId: b.dataset.renew }) : await call('undo');
     b.disabled = false;
-    if (!r.ok) return toast(r.out.error || 'שגיאה');
-    toast(b.dataset.use ? `נוקב ✓ נשארו ${r.out.card.remaining}` : b.dataset.load ? 'הכרטיסייה נטענה ✓' : 'הפעולה בוטלה');
+    if (!r.ok) {
+      toast(r.out.error || 'שגיאה');
+      if (r.out.card) onChange(r.out.card); // e.g. already renewed → show the new card
+      return;
+    }
+    const left = r.out.card.remaining;
+    toast(b.dataset.use ? (left ? `נוקב ✓ נשארו ${left}` : 'נוקב ✓ זו הייתה הכניסה האחרונה – הכרטיסייה נגמרה') : b.dataset.renew ? 'נפתחה כרטיסייה חדשה ✓ שלחו ללקוח את הקישור החדש' : 'הפעולה בוטלה');
     navigator.vibrate?.(60);
-    onChange(r.out.card);
+    onChange(r.out.card, !!b.dataset.renew);
   };
 }

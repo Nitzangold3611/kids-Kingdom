@@ -166,3 +166,4 @@ body.admin { background: #f6f3ee; }
 .mk-box #mk-res { flex-basis: 100%; }
 .ok-box { background: #e8f7ee; color: #17703f; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin: 0 0 8px; }
 .alert.warn { background: #fff4d6; color: #7a5a00; }
+.card-chip.done { background: #eee; color: #777; }

@@ -1,7 +1,9 @@
 // Digital punch cards – prepaid entries (buy 10 / 20 entries at the counter, each visit uses some).
 // Same storage scheme as Parco, per environment:
 //   cards/<token>        – the card
-//   cards-phone/<phone>  – token (one card per phone; buying again adds entries to it)
+//   cards-phone/<phone>  – token of the customer's current card
+// A card is one-time: when all its entries are used (or it expires) it is finished, and a renewal opens a NEW card
+// (new link and number); the old card shows "used up – renew at the playground" with a link to the new one.
 //   cards-short/<number> – token (short number to type at the register)
 import crypto from 'node:crypto';
 import { dataStore } from './store.mjs';
@@ -26,6 +28,8 @@ function addMonths(iso, months) {
   return d.toISOString().slice(0, 10);
 }
 export const isExpired = (card) => !!card.expires && card.expires < today();
+/** finished = nothing left to use (all entries used, or expired) – the card can't be used or loaded again. */
+export const isFinished = (card) => card.remaining <= 0 || isExpired(card);
 
 export async function getCard(token) {
   if (!TOKEN_RE.test(token || '')) return null;
@@ -54,42 +58,48 @@ function applyLoad(card, type, by) {
   push(card, { type: 'load', n: type.entries, typeName: type.name, by });
 }
 
-/** New customer + first purchase. If the phone already has a card, the entries are added to it. */
+/** New customer + first purchase, or a renewal: the phone's current card is finished → a new card.
+ *  If the phone already has an active card, nothing is opened (one active card per customer). */
 export async function openCard({ name, phone }, type, by) {
   const s = dataStore();
   const ph = cleanPhone(phone);
   const existing = await findCard({ phone: ph });
-  if (existing) {
-    if (name && !existing.name) existing.name = name;
-    applyLoad(existing, type, by);
-    await save(existing);
-    return { card: existing, existed: true };
-  }
+  if (existing && !isFinished(existing)) return { error: `ללקוח הזה כבר יש כרטיסייה פעילה (#${existing.short}, נשארו ${existing.remaining} כניסות). חידוש אפשר אחרי שהיא נגמרת.`, card: existing };
   let short;
   for (let i = 0; i < 20; i++) {
     short = String(1000 + crypto.randomInt(9000 * (i < 10 ? 1 : 10)));
     if (!(await s.get(`cards-short/${short}`))) break;
   }
   const now = new Date().toISOString();
-  const card = { token: newToken(), short, name, phone: ph, remaining: 0, total: 0, expires: null, createdAt: now, lastVisit: null, history: [{ at: now, type: 'open', n: 0, by }] };
+  const card = { token: newToken(), short, name: name || existing?.name || '', phone: ph, remaining: 0, total: 0, expires: null, createdAt: now, lastVisit: null, history: [{ at: now, type: 'open', n: 0, by }], ...(existing ? { renewedFrom: existing.token } : {}) };
   applyLoad(card, type, by);
   await save(card);
   await s.set(`cards-phone/${ph}`, card.token);
   await s.set(`cards-short/${short}`, card.token);
-  return { card, existed: false };
+  if (existing) {
+    existing.renewedTo = card.token;
+    push(existing, { type: 'renewed', n: 0, to: card.short, by });
+    await save(existing);
+  }
+  return { card, existed: false, renewed: !!existing };
 }
 
-export async function loadEntries(card, type, by) {
-  applyLoad(card, type, by);
-  await save(card);
-  return { card };
+/** Renew a finished card: a new card for the same customer (the old one stays, marked "used up"). */
+export async function renewCard(card, type, by) {
+  if (!isFinished(card)) return { error: `הכרטיסייה עדיין פעילה – נשארו ${card.remaining} כניסות. חידוש אפשר אחרי שהיא נגמרת.` };
+  if (card.renewedTo) {
+    const next = await getCard(card.renewedTo);
+    if (next) return { error: `הכרטיסייה כבר חודשה – הכרטיסייה החדשה היא #${next.short}`, card: next };
+  }
+  return openCard({ name: card.name, phone: card.phone }, type, by);
 }
 
 /** Use n entries (n children entering). */
 export async function useEntries(card, n, by) {
   n = Math.floor(Number(n));
   if (!(n >= 1 && n <= 10)) return { error: 'מספר כניסות לא תקין' };
-  if (isExpired(card)) return { error: 'תוקף הכרטיסייה פג – אפשר לטעון כרטיסייה חדשה' };
+  if (isExpired(card)) return { error: 'תוקף הכרטיסייה פג – צריך לחדש (כרטיסייה חדשה)' };
+  if (card.remaining <= 0) return { error: 'כל הכניסות בכרטיסייה נוצלו – צריך לחדש (כרטיסייה חדשה)' };
   if (card.remaining < n) return { error: `נשארו רק ${card.remaining} כניסות` };
   card.remaining -= n;
   card.lastVisit = new Date().toISOString();
@@ -100,6 +110,7 @@ export async function useEntries(card, n, by) {
 
 /** Undo the last entry use / load made in the last 15 minutes. */
 export async function undoLast(card, by) {
+  if (card.renewedTo) return { error: 'הכרטיסייה כבר חודשה – אי אפשר לבטל בה פעולות' };
   const last = [...card.history].reverse().find((h) => ['use', 'load'].includes(h.type) && !h.undone);
   if (!last || Date.now() - Date.parse(last.at) > UNDO_MS) return { error: 'אין פעולה לביטול (אפשר לבטל רק בתוך 15 דקות)' };
   if (last.type === 'use') card.remaining += last.n;
@@ -132,7 +143,8 @@ export async function listCards() {
 
 export async function deleteCard(card) {
   const s = dataStore();
-  await Promise.all([s.delete(`cards/${card.token}`), s.delete(`cards-phone/${card.phone}`), s.delete(`cards-short/${card.short}`)]);
+  const cur = await s.get(`cards-phone/${card.phone}`);
+  await Promise.all([s.delete(`cards/${card.token}`), cur === card.token ? s.delete(`cards-phone/${card.phone}`) : null, s.delete(`cards-short/${card.short}`)]);
 }
 
 /** What the customer sees (no phone, short history). */
@@ -144,6 +156,8 @@ export function publicCard(card) {
     total: card.total,
     expires: card.expires,
     expired: isExpired(card),
+    finished: isFinished(card),
+    renewedTo: card.renewedTo || null,
     history: card.history.filter((h) => ['use', 'load'].includes(h.type) && !h.undone).slice(-15).reverse().map((h) => ({ at: h.at, type: h.type, n: h.n, typeName: h.typeName })),
   };
 }
@@ -151,5 +165,5 @@ export function publicCard(card) {
 /** What the register sees. */
 export function staffCard(card) {
   const lastAction = [...card.history].reverse().find((h) => ['use', 'load'].includes(h.type) && !h.undone);
-  return { ...card, expired: isExpired(card), canUndo: !!lastAction && Date.now() - Date.parse(lastAction.at) < UNDO_MS, history: card.history.slice(-20).reverse() };
+  return { ...card, expired: isExpired(card), finished: isFinished(card), canUndo: !!lastAction && Date.now() - Date.parse(lastAction.at) < UNDO_MS, history: card.history.slice(-20).reverse() };
 }

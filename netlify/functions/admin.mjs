@@ -8,7 +8,7 @@ import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inqu
 import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availability, BOOKING_STATUS } from '../lib/bookings.mjs';
 import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, EMAIL } from '../lib/club.mjs';
 import { mailEnabled, sendNewsletter } from '../lib/newsletter.mjs';
-import { getCard, findCard, openCard, loadEntries, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
+import { getCard, findCard, openCard, renewCard, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -141,12 +141,13 @@ export default async (req, context) => {
   if (route === 'club' && method === 'GET') {
     // each member with their punch card (by phone), so the list can open one / create one in place
     const [members, cards] = await Promise.all([listMembers(), listCards()]);
-    const byPhone = new Map(cards.map((c) => [c.phone, c]));
+    // the customer's current card = the newest one for that phone
+    const byPhone = new Map([...cards].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)).map((c) => [c.phone, c]));
     return json({
       mail: mailEnabled(),
       members: members.map((m) => {
         const c = m.phone && byPhone.get(m.phone);
-        return c ? { ...m, card: { token: c.token, short: c.short, remaining: c.remaining, total: c.total } } : m;
+        return c ? { ...m, card: { token: c.token, short: c.short, remaining: c.remaining, total: c.total, finished: c.remaining <= 0 || (!!c.expires && c.expires < new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' })) } } : m;
       }),
     });
   }
@@ -190,8 +191,9 @@ export default async (req, context) => {
       if (!/^05\d{8}$/.test(phone)) return json({ error: 'לחבר הזה אין נייד במועדון – הוסיפו מספר נייד (10 ספרות, מתחיל ב-05)', needPhone: true }, 422);
       member = await setMemberPhone(member.id, phone);
     }
-    const { card, existed } = await openCard({ name: member.name, phone: member.phone }, type, 'admin');
-    return json({ card: staffCard(card), existed });
+    const r = await openCard({ name: member.name, phone: member.phone }, type, 'admin');
+    if (r.error) return json({ error: r.error }, 409);
+    return json({ card: staffCard(r.card), renewed: r.renewed });
   }
   const clm = route.match(/^club\/([a-f0-9]{24})$/);
   if (clm && method === 'DELETE') {
@@ -250,7 +252,7 @@ async function registerRoute(sub, req, method, by) {
       (digits.length >= 3 && (c.phone.includes(digits) || c.short === digits));
     const cards = (await listCards()).filter(hit).slice(0, 50).map((c) => {
       const v = staffCard(c);
-      return { token: c.token, name: c.name, phone: c.phone, short: c.short, remaining: c.remaining, total: c.total, expires: c.expires, expired: v.expired };
+      return { token: c.token, name: c.name, phone: c.phone, short: c.short, remaining: c.remaining, total: c.total, expires: c.expires, expired: v.expired, finished: v.finished, renewed: !!c.renewedTo };
     });
     return json({ cards });
   }
@@ -265,21 +267,24 @@ async function registerRoute(sub, req, method, by) {
     if (!/^05\d{8}$/.test(phone)) errors.push(`מספר נייד תקין (התקבל: "${String(b.phone || '').slice(0, 20)}" – צריך 10 ספרות שמתחילות ב-05)`);
     if (!type) errors.push('סוג כרטיסייה');
     if (errors.length) return json({ error: `צריך לתקן: ${errors.join(' · ')}` }, 422);
-    const { card, existed } = await openCard({ name, phone }, type, by);
-    return json({ card: staffCard(card), existed });
+    const r = await openCard({ name, phone }, type, by);
+    if (r.error) return json({ error: r.error, card: staffCard(r.card) }, 409);
+    return json({ card: staffCard(r.card), existed: false, renewed: r.renewed });
   }
 
-  const m = sub.match(/^card\/([a-zA-Z0-9]{16})\/(use|load|undo)$/);
+  const m = sub.match(/^card\/([a-zA-Z0-9]{16})\/(use|renew|undo)$/);
   if (m && method === 'POST') {
     const card = await getCard(m[1]);
     if (!card) return json({ error: 'כרטיסייה לא נמצאה' }, 404);
     const b = await req.json().catch(() => ({}));
     let r;
     if (m[2] === 'use') r = await useEntries(card, b.n, by);
-    else if (m[2] === 'load') {
+    else if (m[2] === 'renew') {
       const type = typeById(b.typeId);
       if (!type) return json({ error: 'סוג כרטיסייה לא מוכר' }, 400);
-      r = await loadEntries(card, type, by);
+      r = await renewCard(card, type, by);
+      if (r.error) return json({ error: r.error, ...(r.card ? { card: staffCard(r.card) } : {}) }, 409);
+      return json({ card: staffCard(r.card), renewed: true });
     } else r = await undoLast(card, by);
     if (r.error) return json({ error: r.error }, 422);
     return json({ card: staffCard(r.card) });
