@@ -476,11 +476,14 @@ function viewSettings(v) {
     </div></section>
     <section class="panel"><h2>רקע האתר</h2>
       <p class="muted">תמונה מאחורי התוכן, שזזה לאט כשגוללים. בלי תמונה – מוצג איור המשחקייה. מומלץ תמונה לאורך (למשל 1200×2000).</p>
+      <div class="row-form"><label class="f-field"><span>צבע הרקע של האתר</span><select data-f="theme">
+        <option value="dark" ${(s.theme || 'dark') === 'dark' ? 'selected' : ''}>⬛ שחור – האתר צבעוני על רקע שחור (בלי תמונת רקע)</option>
+        <option value="light" ${s.theme === 'light' ? 'selected' : ''}>⬜ בהיר (שמנת)</option></select></label></div>
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
         <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-real.webp">צילום המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
-        <label class="f-field"><span>שכבת הבהרה מעל התמונה (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
+        <label class="f-field"><span>שכבת כיסוי מעל התמונה – בהירה או כהה לפי צבע הרקע (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
       </div></section>
     <section class="panel"><h2>עיצוב הכרטיסייה הדיגיטלית</h2>
       <p class="muted">איך מוצגות הכניסות בכרטיסייה של הלקוח ובקופה.</p>

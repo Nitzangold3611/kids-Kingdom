@@ -33,11 +33,20 @@ export const fmt = (n) => `${Number(n).toLocaleString('he-IL')} ₪`;
 
 // ---------- data ----------
 let contentPromise;
+// colour theme: dark (black background) is the default; the last choice is cached so the page does not flash
+function applyTheme(theme) {
+  const dark = theme !== 'light';
+  document.body?.classList.toggle('theme-dark', dark);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#d6339a');
+  try { localStorage.setItem('kk-theme', dark ? 'dark' : 'light'); } catch {}
+}
+try { applyTheme(localStorage.getItem('kk-theme') || 'dark'); } catch { applyTheme('dark'); }
+
 export function getContent() {
   contentPromise ||= fetch('/api/content', { headers: { Accept: 'application/json' } }).then((r) => {
     if (!r.ok) throw new Error('content ' + r.status);
     return r.json();
-  });
+  }).then((c) => { applyTheme(c.settings?.theme); return c; });
   return contentPromise;
 }
 

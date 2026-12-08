@@ -430,3 +430,47 @@ dialog::backdrop { background: rgb(43 36 64 / .5); }
 .promo.focus { outline: 4px solid var(--sun, #f6c343); outline-offset: 4px; animation: promo-pulse 1.4s ease 2; }
 @keyframes promo-pulse { 50% { outline-color: var(--magenta, #d6339a); } }
 @media (prefers-reduced-motion: reduce) { .promo.focus { animation: none; } }
+
+/* ===== dark theme: black background, colourful content (settings.theme = 'dark', the default) ===== */
+body.theme-dark {
+  color-scheme: dark;
+  --ink: #f6f2ff;
+  --muted: #b9b0cf;
+  --line: #342d48;
+  --cream: #1f1a2c;
+  --surface: #14111d;
+  --royal: #2ad07a;
+  --sky: #6f8cff;
+  --cocoa: #ee9a5a;
+  --cherry: #ff5d5d;
+  --magenta: #ff45b0;
+  --gold: #f0c64a;
+  --shadow: 0 10px 30px rgb(0 0 0 / .55);
+  --dark-ink: #2b2440;
+  background: #000;
+}
+html:has(body.theme-dark) { background: #000; }
+.theme-dark .site-header { background: rgb(0 0 0 / .9); box-shadow: 0 1px 0 var(--line); backdrop-filter: none; }
+.theme-dark .main-nav a:nth-child(7n+7) { color: var(--sun); }
+.theme-dark .page-hero::after { background: #000; }
+.theme-dark .hero-art .box, .theme-dark .why, .theme-dark .panel, .theme-dark .faq details, .theme-dark .item,
+.theme-dark .steps li, .theme-dark .ctype, .theme-dark .promo, .theme-dark .event { background: var(--surface); }
+.theme-dark .why, .theme-dark .panel, .theme-dark .faq details, .theme-dark .item, .theme-dark .steps li, .theme-dark .hero-art .box { box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+.theme-dark .hero-art::before { background: linear-gradient(135deg, var(--magenta), var(--sun), var(--grass), var(--sky)); opacity: .85; }
+.theme-dark .f-field input, .theme-dark .f-field select, .theme-dark .f-field textarea, .theme-dark .input { background: #0c0a13; }
+.theme-dark .cat-nav { background: rgb(0 0 0 / .9); }
+.theme-dark .av-day.closed { background: repeating-linear-gradient(135deg, #1d1828, #1d1828 5px, #262036 5px, #262036 10px); color: #8f87a6; }
+.theme-dark .bg-parallax::after { background: rgb(0 0 0 / var(--bg-veil, .6)); }
+.theme-dark .site-footer, .theme-dark .site-footer::before { background: #110e19; }
+.theme-dark .dev-banner { background: #1f1a2c; }
+.theme-dark .toast { background: #2a2438; }
+/* light badges keep dark text */
+.theme-dark .btn-white, .theme-dark .promo-price, .theme-dark .today-tag, .theme-dark .pp-close, .theme-dark .announce,
+.theme-dark .hero .pill, .theme-dark .sample-banner, .theme-dark .share .sh-copy { color: var(--dark-ink); }
+.theme-dark dialog { background: var(--surface); color: var(--ink); }
+.theme-dark .promo-pop .pp-body, .theme-dark .nav-dialog { background: var(--surface); }
+/* the punch-card ticket stays a bright paper ticket */
+.theme-dark .pc-ticket { --ink: #2b2440; --muted: #6b6480; --line: #ece3d3; --cream: #fff9ee; color: #2b2440; color-scheme: light; }
+.theme-dark .pc-perf::before, .theme-dark .pc-perf::after { background: #000; }
+/* the client wants a plain black background: no playground photo behind the content in the dark theme */
+.theme-dark .bg-parallax { display: none; }
