@@ -481,8 +481,17 @@ function viewSettings(v) {
         <option value="gray" ${s.theme === 'gray' ? 'selected' : ''}>◻️ אפור בהיר</option>
         <option value="color" ${s.theme === 'color' ? 'selected' : ''}>🌈 צבעוני</option>
         <option value="white" ${s.theme === 'white' ? 'selected' : ''}>⬜ לבן</option>
+        <option value="night" ${s.theme === 'night' ? 'selected' : ''}>🌙 לילה בממלכה</option>
+        <option value="purple" ${s.theme === 'purple' ? 'selected' : ''}>👑 ממלכה סגולה</option>
+        <option value="sky" ${s.theme === 'sky' ? 'selected' : ''}>☁️ שמיים ועננים</option>
+        <option value="doodle" ${s.theme === 'doodle' ? 'selected' : ''}>✏️ דודלים</option>
+        <option value="stripes" ${s.theme === 'stripes' ? 'selected' : ''}>🎨 פסים צבעוניים</option>
+        <option value="comic" ${s.theme === 'comic' ? 'selected' : ''}>💥 קומיקס</option>
+        <option value="neon" ${s.theme === 'neon' ? 'selected' : ''}>✨ ניאון</option>
+        <option value="clay" ${s.theme === 'clay' ? 'selected' : ''}>🫧 בועות תלת־ממד</option>
+        <option value="clean" ${s.theme === 'clean' ? 'selected' : ''}>🤍 נקי ויוקרתי</option>
         <option value="light" ${s.theme === 'light' ? 'selected' : ''}>🟨 שמנת (עם תמונת המשחקייה)</option></select>
-        <small class="muted">לפני שבוחרים: אפשר לראות כל גרסה באתר – ‎/a שחור, ‎/b אפור, ‎/c צבעוני, ‎/d לבן</small></label></div>
+        <small class="muted">לפני שבוחרים אפשר לראות כל עיצוב באתר: ‎/a שחור · ‎/b אפור · ‎/c צבעוני · ‎/d לבן · ‎/e לילה · ‎/f סגול · ‎/g שמיים · ‎/h דודלים · ‎/i פסים · ‎/j קומיקס · ‎/k ניאון · ‎/l בועות · ‎/m נקי</small></label></div>
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
         <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}

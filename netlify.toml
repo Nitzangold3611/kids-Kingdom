@@ -68,6 +68,60 @@
   force = true
 
 [[redirects]]
+  from = "/e"
+  to = "/?theme=night"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/f"
+  to = "/?theme=purple"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/g"
+  to = "/?theme=sky"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/h"
+  to = "/?theme=doodle"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/i"
+  to = "/?theme=stripes"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/j"
+  to = "/?theme=comic"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/k"
+  to = "/?theme=neon"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/l"
+  to = "/?theme=clay"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/m"
+  to = "/?theme=clean"
+  status = 302
+  force = true
+
+[[redirects]]
   from = "/k/*"
   to = "/card.html"
   status = 200

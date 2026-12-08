@@ -41,9 +41,19 @@ export const THEMES = {
   gray: { label: 'רקע אפור', bar: '#e6e7eb' },
   color: { label: 'רקע צבעוני', bar: '#ffd6ec' },
   white: { label: 'רקע לבן', bar: '#ffffff' },
+  night: { label: 'לילה בממלכה', bar: '#0a0f30', dark: true },
+  purple: { label: 'ממלכה סגולה', bar: '#2a0f45', dark: true },
+  sky: { label: 'שמיים ועננים', bar: '#a9dcff' },
+  doodle: { label: 'דודלים', bar: '#ffffff' },
+  stripes: { label: 'פסים צבעוניים', bar: '#ffe0f0' },
+  comic: { label: 'קומיקס', bar: '#fffbe6' },
+  neon: { label: 'ניאון', bar: '#000000', dark: true },
+  clay: { label: 'בועות תלת־ממד', bar: '#f1ecfb' },
+  clean: { label: 'נקי ויוקרתי', bar: '#ffffff' },
   light: { label: 'רקע שמנת', bar: '#d6339a' },
 };
-const PREVIEW = [['a', 'dark'], ['b', 'gray'], ['c', 'color'], ['d', 'white']];
+THEMES.dark.dark = true;
+export const PREVIEW = [['a', 'dark'], ['b', 'gray'], ['c', 'color'], ['d', 'white'], ['e', 'night'], ['f', 'purple'], ['g', 'sky'], ['h', 'doodle'], ['i', 'stripes'], ['j', 'comic'], ['k', 'neon'], ['l', 'clay'], ['m', 'clean']];
 function previewTheme() {
   try {
     const q = new URLSearchParams(location.search).get('theme');
@@ -56,6 +66,7 @@ function applyTheme(theme, cache = true) {
   const b = document.body;
   if (!b) return;
   for (const k of Object.keys(THEMES)) b.classList.toggle(`theme-${k}`, k === t);
+  b.classList.toggle('is-dark', !!THEMES[t].dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES[t].bar);
   if (cache && !previewTheme()) try { localStorage.setItem('kk-theme', t); } catch {}
 }
