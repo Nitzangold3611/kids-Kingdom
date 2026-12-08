@@ -465,7 +465,13 @@ function viewSettings(v) {
       <div class="row-form">
         <label class="f-field wide"><span>כתובת</span><input data-f="address" value="${esc(s.address || '')}"></label>
         ${F('wazeUrl', 'קישור Waze (רשות)', 'ltr')}${F('mapsUrl', 'קישור Google Maps (רשות)', 'ltr')}
-        <label class="f-field wide"><span>הערת חניה</span><input data-f="parkingNote" value="${esc(s.parkingNote || '')}"></label>
+      </div>
+      <h3 style="margin:18px 0 6px">🅿️ חניה</h3>
+      <p class="muted" style="margin-top:0">מוצג בתחתית האתר כשורת "חניה", עם קישור "ניווט לחניה" שפותח את אפליקציות הניווט לכתובת החניה.</p>
+      <div class="row-form">
+        <label class="f-field wide"><span>שורת החניה (למשל: חניון ציבורי חינם מול הכניסה)</span><input data-f="parkingNote" value="${esc(s.parkingNote || '')}"></label>
+        <label class="f-field wide"><span>כתובת החניה (ריק = בלי קישור ניווט)</span><input data-f="parkingAddress" value="${esc(s.parkingAddress || '')}" placeholder="למשל: חניון גאולה כהן, קריית ים"></label>
+        ${F('parkingWazeUrl', 'קישור Waze לחניה (רשות)', 'ltr')}${F('parkingMapsUrl', 'קישור Google Maps לחניה (רשות)', 'ltr')}
       </div>
       <iframe id="map-prev" title="תצוגה מקדימה של המפה" style="width:100%;height:220px;border:0;border-radius:16px;margin-top:12px" loading="lazy" src="https://maps.google.com/maps?q=${encodeURIComponent(s.address || '')}&z=16&hl=iw&output=embed"></iframe>
     </section>

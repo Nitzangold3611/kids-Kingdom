@@ -22,7 +22,8 @@
   "bgEnabled": true,
   "bgImage": "/assets/img/playground-real.webp",
   "bgVeil": 60,
-  "cardStyle": "candy"
+  "cardStyle": "candy",
+  "parkingAddress": "רחוב הדוגמה 3, תל אביב"
  },
  "hours": [
   {

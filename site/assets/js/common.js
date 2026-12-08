@@ -6,6 +6,7 @@ export const ICONS = {
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.18 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.1 9.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  parking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
   nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 19-9-9 19-2-8z"/></svg>',
   mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
@@ -131,8 +132,10 @@ export function navLinks(s) {
 }
 
 /** Navigation-apps chooser (opened by tapping a map). */
-export function openNavDialog(s) {
+export function openNavDialog(s, parking = false) {
   $('dialog.nav-dialog')?.remove();
+  // parking: navigate to the parking address (its own map links), not to the playground
+  if (parking) s = { address: s.parkingAddress, wazeUrl: s.parkingWazeUrl, mapsUrl: s.parkingMapsUrl, parkingNote: s.parkingNote, _parking: true };
   const l = navLinks(s);
   const q = encodeURIComponent(s.address || '');
   const apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
@@ -146,7 +149,7 @@ export function openNavDialog(s) {
   d.className = 'nav-dialog';
   d.setAttribute('aria-labelledby', 'nav-title');
   d.innerHTML = `
-    <div class="dlg-head"><h2 id="nav-title">איך לנווט?</h2><button class="icon-btn" type="button" data-close aria-label="סגירה">${ICONS.close}</button></div>
+    <div class="dlg-head"><h2 id="nav-title">${s._parking ? 'ניווט לחניה' : 'איך לנווט?'}</h2><button class="icon-btn" type="button" data-close aria-label="סגירה">${ICONS.close}</button></div>
     <div class="dlg-body">
       <p class="addr">${ICONS.pin}${esc(s.address)}</p>
       ${s.parkingNote ? `<p class="muted" style="margin:4px 0 0">${esc(s.parkingNote)}</p>` : ''}
@@ -244,6 +247,7 @@ function footer(c) {
         <h2>איך מגיעים</h2>
         <ul class="foot-contact">
           ${s.address ? `<li><span>${ICONS.pin}${esc(s.address)}</span></li>` : ''}
+          ${s.parkingNote || s.parkingAddress ? `<li class="parking"><span>${ICONS.parking}<span>חניה${s.parkingNote ? `: ${esc(s.parkingNote)}` : ''}</span></span>${s.parkingAddress ? ` <button type="button" class="link-btn" data-nav-parking>ניווט לחניה ←</button>` : ''}</li>` : ''}
           ${s.phone ? `<li><a href="${telLink(s.phone)}">${ICONS.phone}<span dir="ltr">${esc(s.phone)}</span></a></li>` : ''}
           ${s.email ? `<li><a href="mailto:${esc(s.email)}">${ICONS.mail}${esc(s.email)}</a></li>` : ''}
         </ul>
@@ -276,6 +280,7 @@ export async function initLayout() {
     const wa = s.whatsapp ? `<a class="wa-float" href="${waLink(s, WA_BY_PAGE[path])}" target="_blank" rel="noopener" aria-label="שליחת הודעת וואטסאפ">${ICONS.whatsapp}</a>` : '';
     document.body.insertAdjacentHTML('beforeend', footer(c) + wa);
     document.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-nav-parking]')) { ev.preventDefault(); openNavDialog(s, true); return; }
       if (!ev.target.closest('[data-nav]')) return;
       ev.preventDefault();
       openNavDialog(s);

@@ -23,7 +23,7 @@ async function load() {
     root.innerHTML = `<section class="pc-ticket" aria-labelledby="pc-title">
         <div class="pc-top confetti">
           <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267" class="pc-logo">
-          <h1 id="pc-title">הכרטיסייה של ${esc(c.name)}</h1>
+          <h1 id="pc-title">הכרטיסייה של <span class="m">${esc(c.name)}</span></h1>
           <div id="pc-entries"></div>
         </div>
         <div class="pc-perf" aria-hidden="true"></div>
