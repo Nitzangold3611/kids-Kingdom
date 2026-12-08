@@ -6,6 +6,8 @@ import { loadContent, saveContent, imageStore, dataStore, setEnvFromContext, get
 import { validateContent } from '../lib/validate.mjs';
 import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inquiries.mjs';
 import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availability, BOOKING_STATUS } from '../lib/bookings.mjs';
+import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, EMAIL } from '../lib/club.mjs';
+import { mailEnabled, sendNewsletter } from '../lib/newsletter.mjs';
 import { getCard, findCard, openCard, loadEntries, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -135,6 +137,74 @@ export default async (req, context) => {
   }
 
   // ---------- punch cards (admin list) ----------
+  // ---------- customer club ----------
+  if (route === 'club' && method === 'GET') {
+    // each member with their punch card (by phone), so the list can open one / create one in place
+    const [members, cards] = await Promise.all([listMembers(), listCards()]);
+    const byPhone = new Map(cards.map((c) => [c.phone, c]));
+    return json({
+      mail: mailEnabled(),
+      members: members.map((m) => {
+        const c = m.phone && byPhone.get(m.phone);
+        return c ? { ...m, card: { token: c.token, short: c.short, remaining: c.remaining, total: c.total } } : m;
+      }),
+    });
+  }
+  // newsletter: a test to one address first, then to the selected active members
+  if ((route === 'club/newsletter' || route === 'club/newsletter/test') && method === 'POST') {
+    if (!mailEnabled()) return json({ error: 'שליחת מיילים לא מחוברת – צריך להגדיר BREVO_API_KEY ו-MAIL_FROM ב-Netlify' }, 409);
+    const b = await req.json().catch(() => ({}));
+    const nl = { subject: String(b.subject || '').trim().slice(0, 120), text: String(b.text || '').trim().slice(0, 8000), image: /^(\/|https:\/\/)[^\s"'<>]{1,300}$/.test(b.image || '') ? b.image : '' };
+    if (nl.subject.length < 2 || nl.text.length < 2) return json({ error: 'חסרים נושא או תוכן' }, 422);
+    const origin = new URL(req.url).origin;
+    const { settings } = await loadContent();
+    if (route.endsWith('/test')) {
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!EMAIL.test(email)) return json({ error: 'מייל לבדיקה לא תקין' }, 422);
+      const r = await sendNewsletter(nl, [{ id: '', email, name: 'בדיקה' }], { settings, origin });
+      return r.sent ? json({ ok: true }) : json({ error: r.error }, 502);
+    }
+    const ids = new Set(Array.isArray(b.ids) ? b.ids : []);
+    const to = (await listMembers()).filter((m) => ids.has(m.id) && m.status === 'active' && EMAIL.test(m.email || ''));
+    if (!to.length) return json({ error: 'אין נמענים פעילים ברשימה המסומנת' }, 422);
+    const r = await sendNewsletter(nl, to, { settings, origin });
+    await dataStore().setJSON(`newsletters/${new Date().toISOString()}`, { ...nl, at: new Date().toISOString(), to: to.length, sent: r.sent, failed: r.failed, error: r.error || null }).catch(() => {});
+    return r.sent ? json({ sent: r.sent, failed: r.failed, error: r.error }) : json({ error: r.error || 'השליחה נכשלה' }, 502);
+  }
+  if (route === 'club/newsletters' && method === 'GET') {
+    const s = dataStore();
+    const { blobs } = await s.list({ prefix: 'newsletters/' });
+    const list = await Promise.all(blobs.sort((a, b) => (a.key < b.key ? 1 : -1)).slice(0, 20).map((x) => s.get(x.key, { type: 'json' })));
+    return json({ newsletters: list.filter(Boolean) });
+  }
+  // open a punch card for a club member (type = card type; a phone is required for a card)
+  const cc = route.match(/^club\/([a-f0-9]{24})\/card$/);
+  if (cc && method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    let member = await getMemberById(cc[1]);
+    if (!member) return json({ error: 'חבר המועדון לא נמצא' }, 404);
+    const type = ((await loadContent()).cardTypes || []).find((t) => t.id === b.typeId && t.active !== false);
+    if (!type) return json({ error: 'בחרו סוג כרטיסייה' }, 422);
+    if (!member.phone) {
+      const phone = cleanPhone(b.phone);
+      if (!/^05\d{8}$/.test(phone)) return json({ error: 'לחבר הזה אין נייד במועדון – הוסיפו מספר נייד (10 ספרות, מתחיל ב-05)', needPhone: true }, 422);
+      member = await setMemberPhone(member.id, phone);
+    }
+    const { card, existed } = await openCard({ name: member.name, phone: member.phone }, type, 'admin');
+    return json({ card: staffCard(card), existed });
+  }
+  const clm = route.match(/^club\/([a-f0-9]{24})$/);
+  if (clm && method === 'DELETE') {
+    await deleteMember(clm[1]);
+    return json({ ok: true });
+  }
+  if (clm && method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    if (!['active', 'removed'].includes(b.status)) return json({ error: 'סטטוס לא תקין' }, 400);
+    const m = await setMemberStatus(clm[1], b.status);
+    return m ? json({ member: m }) : json({ error: 'לא נמצא' }, 404);
+  }
+
   if (route === 'cards' && method === 'GET') return json({ cards: (await listCards()).map(staffCard) });
   const cm = route.match(/^cards\/([a-zA-Z0-9]{16})(\/adjust)?$/);
   if (cm) {

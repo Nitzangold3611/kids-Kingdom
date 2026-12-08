@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>מועדון לקוחות | ממלכת הילדים</title>
+  <meta name="description" content="הצטרפו בחינם למועדון הלקוחות של ממלכת הילדים – מבצעים, הטבות והפתעות ישר למייל.">
+  <meta name="theme-color" content="#d6339a">
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Varela+Round&display=swap">
+  <link rel="stylesheet" href="/assets/css/site.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ממלכת הילדים">
+  <meta property="og:title" content="מועדון לקוחות | ממלכת הילדים">
+  <meta property="og:description" content="הצטרפו בחינם למועדון הלקוחות של ממלכת הילדים – מבצעים, הטבות והפתעות ישר למייל.">
+  <meta property="og:image" content="/assets/img/logo.png">
+  <meta property="og:locale" content="he_IL">
+</head>
+<body>
+  <main id="main">
+    <div id="hero"></div>
+    <section class="section"><div class="wrap club-grid">
+      <div class="panel club-perks" id="club-info"></div>
+      <form class="panel form" id="club-form" novalidate>
+        <h2 style="font-size:1.5rem">🎈 הצטרפות למועדון</h2>
+        <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="alert" role="alert" hidden></p>
+        <div class="club-fields">
+          <label class="f-field wide"><span>שם מלא *</span><input name="name" autocomplete="name" required maxlength="60"></label>
+          <label class="f-field wide"><span>מייל *</span><input name="email" type="email" dir="ltr" autocomplete="email" required maxlength="120"></label>
+          <label class="f-field"><span>נייד (רשות)</span><input name="phone" type="tel" dir="ltr" autocomplete="tel" inputmode="tel" maxlength="24"></label>
+          <label class="f-field"><span>יום ההולדת של הילד/ה (רשות)</span><input name="childBirthday" type="date"></label>
+          <label class="check wide"><input type="checkbox" name="consent" required><span id="consent-text">אני רוצה לקבל מבצעים והטבות מממלכת הילדים במייל ומאשר/ת שמלאו לי 18. אפשר להסיר את עצמי בכל עת.</span></label>
+        </div>
+                <button class="btn" type="submit" style="width:100%;font-size:1.1rem">הצטרפות בחינם</button>
+        <p class="muted" style="font-size:.85rem;margin:10px 0 0">הפרטים נשמרים רק אצלנו ומשמשים לדיוור של המשחקייה. <a href="/terms">תקנון ופרטיות</a></p>
+      </form>
+    </div></section>
+  </main>
+  <script type="module" src="/assets/js/club.js"></script>
+</body>
+</html>

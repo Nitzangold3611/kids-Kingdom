@@ -17,6 +17,7 @@ const VIEWS = [
   ['pages', 'צהרון ואודות', '📄'],
   ['hours', 'שעות פעילות', '🕘'],
   ['cards', 'כרטיסיות', '🎟️'],
+  ['club', 'מועדון לקוחות', '💌'],
   ['settings', 'פרטי העסק וניווט', '⚙️'],
 ];
 const COLORS = [['magenta', 'מג׳נטה'], ['sky', 'כחול'], ['grass', 'ירוק'], ['cherry', 'אדום'], ['sun', 'צהוב'], ['tangerine', 'כתום']];
@@ -210,7 +211,7 @@ addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
 function render() {
   const v = $('#view');
   location.hash = S.view;
-  const views = { promos: () => listEditor('promos'), inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, settings: viewSettings };
+  const views = { promos: () => listEditor('promos'), inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, club: viewClub, settings: viewSettings };
   (views[S.view] || viewInquiries)(v);
 }
 
@@ -671,6 +672,161 @@ async function viewCards(v) {
       S.cards = S.cards.filter((c) => c.token !== d.dataset.delcard);
       draw();
     }
+  };
+  draw();
+}
+
+// ---------- customer club: members, punch card for a member, newsletters ----------
+async function viewClub(v) {
+  const club = (S.content.club ||= { enabled: true, title: 'מועדון הלקוחות של ממלכת הילדים', text: 'מצטרפים בחינם ומקבלים ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה – ישר למייל.', perks: '🎁 הטבת הצטרפות בביקור הבא\n🎂 הפתעה ליום ההולדת של הילד/ה\n🔥 מבצעים לחברי המועדון בלבד', welcome: 'שמחים שהצטרפתם! מעכשיו תקבלו ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה.' });
+  S.nl ||= { subject: '', text: '', image: '', test: '' };
+  S.clubTab ||= 'active';
+  v.innerHTML = `<div class="view-head"><h1>מועדון לקוחות</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="/club" target="_blank">👀 עמוד ההצטרפות</a><button class="btn btn-ghost btn-sm" type="button" id="club-csv">⬇️ ייצוא לאקסל (CSV)</button></div></div>
+    <p class="muted">לקוחות מצטרפים בעמוד ‎/club ובתחתית כל עמוד באתר. מכאן אפשר לשלוח להם מיילים, ולפתוח כרטיסייה לחבר מועדון בלחיצה.</p>
+    <div id="club-mail-note"></div>
+    <section class="panel"><h2>החברים</h2>
+      <div class="club-tools"><div class="tabs" role="tablist">
+        ${[['active', 'פעילים'], ['removed', 'הוסרו מהדיוור'], ['all', 'הכול']].map(([k, l]) => `<button type="button" role="tab" class="tab ${S.clubTab === k ? 'on' : ''}" data-ctab="${k}" aria-selected="${S.clubTab === k}">${l} <span data-ccount="${k}"></span></button>`).join('')}
+      </div><input class="input" id="club-q" placeholder="חיפוש שם / מייל / נייד" style="max-width:260px"></div>
+      <div id="club-list"><p class="muted">טוען…</p></div>
+    </section>
+    <section class="panel" id="nl-box"><h2>💌 שליחת מייל לחברי המועדון</h2>
+      <p class="muted">נשלח לחברים <strong>הפעילים שמסומנים</strong> ברשימה למעלה. לפי החוק הנושא מתחיל ב"פרסומת:" ובתחתית כל מייל יש קישור הסרה – זה נעשה אוטומטית. כדאי לשלוח קודם בדיקה לעצמכם.</p>
+      <div class="row-form">
+        <label class="f-field wide"><span>נושא המייל</span><input data-nl="subject" maxlength="120" value="${esc(S.nl.subject)}" placeholder="למשל: חנוכה בממלכה – 1+1 על כניסות!"></label>
+        <label class="f-field wide"><span>התוכן (שורה ריקה = פסקה חדשה · שורה שהיא רק קישור תהפוך לכפתור)</span><textarea data-nl="text" rows="8" maxlength="8000">${esc(S.nl.text)}</textarea></label>
+        <div class="f-field wide"><span>תמונה בראש המייל (רשות)</span><div class="img-field">${S.nl.image ? `<img src="${imgUrl(S.nl.image, 200)}" alt="">` : '<div class="img-empty">אין תמונה</div>'}
+          <div><label class="btn btn-sky btn-sm">${S.nl.image ? 'החלפת תמונה' : 'העלאת תמונה'}<input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" id="nl-img"></label>${S.nl.image ? ' <button class="btn btn-ghost btn-sm" type="button" id="nl-noimg">הסרה</button>' : ''}</div></div></div>
+        <label class="f-field"><span>מייל לבדיקה</span><input data-nl="test" type="email" dir="ltr" value="${esc(S.nl.test)}" placeholder="you@example.com"></label>
+      </div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="nl-test">📨 שליחת בדיקה</button><button class="btn" type="button" id="nl-send">🚀 שליחה למסומנים (<span id="nl-n">0</span>)</button></p>
+      <details style="margin-top:8px"><summary>מיילים שנשלחו</summary><div id="nl-hist" class="muted">טוען…</div></details>
+    </section>
+    <section class="panel"><h2>עמוד ההצטרפות ומייל הברוכים הבאים</h2>
+      <div class="row-form">
+        <label class="check wide"><input type="checkbox" data-f="enabled" data-t="bool" ${club.enabled !== false ? 'checked' : ''}><span>להציג את המועדון באתר (עמוד ‎/club והזמנה בתחתית האתר)</span></label>
+        <label class="f-field wide"><span>כותרת העמוד</span><input data-f="title" value="${esc(club.title || '')}"></label>
+        <label class="f-field wide"><span>טקסט פתיחה</span><textarea data-f="text" rows="2">${esc(club.text || '')}</textarea></label>
+        <label class="f-field wide"><span>ההטבות (שורה לכל הטבה)</span><textarea data-f="perks" rows="4">${esc(club.perks || '')}</textarea></label>
+        <label class="f-field wide"><span>טקסט במייל "ברוכים הבאים" (נשלח אוטומטית למצטרפים חדשים)</span><textarea data-f="welcome" rows="2">${esc(club.welcome || '')}</textarea></label>
+      </div><p class="muted" style="margin:0">השינויים כאן נשמרים בכפתור "שמירה ופרסום באתר".</p></section>`;
+  bindFields(v.querySelectorAll('section.panel')[2], club);
+  const sel = (S.clubSel ||= new Set());
+  const r = await api('club');
+  if (!r.ok) { $('#club-list').innerHTML = `<p class="alert">${esc(r.data.error || 'שגיאה')}</p>`; return; }
+  S.club = r.data.members || [];
+  $('#club-mail-note').innerHTML = r.data.mail ? '' : '<p class="alert warn">שליחת מיילים עוד לא מחוברת: צריך להגדיר ב-Netlify את BREVO_API_KEY ואת MAIL_FROM (כתובת שולח מאומתת ב-Brevo). עד אז ההצטרפות עובדת, אבל מיילים לא נשלחים.</p>';
+  const types = (S.content.cardTypes || []).filter((t) => t.active !== false);
+  const fmtD = (d) => (d ? new Date(d).toLocaleDateString('he-IL') : '');
+  const SRC = { form: 'אתר', register: 'קופה' };
+  const visible = () => {
+    const q = $('#club-q').value.trim().toLowerCase();
+    const dq = q.replace(/\D/g, '');
+    return S.club.filter((m) => (S.clubTab === 'all' || m.status === S.clubTab) && (!q || (m.name || '').toLowerCase().includes(q) || (m.email || '').includes(q) || (dq.length >= 3 && (m.phone || '').includes(dq))));
+  };
+  const draw = () => {
+    for (const k of ['active', 'removed', 'all']) { const el = v.querySelector(`[data-ccount="${k}"]`); if (el) el.textContent = `(${S.club.filter((m) => k === 'all' || m.status === k).length})`; }
+    const list = visible();
+    const allOn = list.length && list.every((m) => sel.has(m.id));
+    $('#club-list').innerHTML = list.length ? `<div style="overflow-x:auto"><table class="inq-table club-table"><thead><tr>
+      <th><input type="checkbox" id="club-all" aria-label="סימון הכול" ${allOn ? 'checked' : ''}></th><th>שם</th><th>מייל</th><th>נייד</th><th>הצטרפות</th><th>כרטיסייה</th><th></th></tr></thead><tbody>
+      ${list.map((m) => `<tr class="inq-row ${m.status === 'removed' ? 'muted-row' : ''}">
+        <td><input type="checkbox" data-sel="${m.id}" ${sel.has(m.id) ? 'checked' : ''} aria-label="סימון ${esc(m.name)}"></td>
+        <td><strong>${esc(m.name)}</strong>${m.childBirthday ? `<br><small class="muted">🎂 יום הולדת לילד/ה: ${fmtD(m.childBirthday)}</small>` : ''}${m.status === 'removed' ? '<br><small class="badge-off">הוסר/ה מהדיוור</small>' : ''}</td>
+        <td dir="ltr" style="text-align:start"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></td>
+        <td><span dir="ltr">${esc(m.phone || '—')}</span></td>
+        <td>${fmtD(m.joinedAt)}<br><small class="muted">${esc(SRC[String(m.source || '').replace(/-.*/, '')] || m.source || '')}</small></td>
+        <td>${m.card ? `<a href="/k/${m.card.token}" target="_blank" class="card-chip">🎟️ #${esc(m.card.short)} · ${m.card.remaining}/${m.card.total}</a>` : `<button type="button" class="btn btn-sm" data-mkcard="${m.id}">➕ יצירת כרטיסייה</button>`}</td>
+        <td style="white-space:nowrap">${m.status === 'active' ? `<button type="button" class="btn btn-ghost btn-sm" data-cst="${m.id}" data-to="removed">הסרה מהדיוור</button>` : `<button type="button" class="btn btn-ghost btn-sm" data-cst="${m.id}" data-to="active">החזרה</button>`}
+          <button type="button" class="icon-x" data-cdel="${m.id}" title="מחיקה לצמיתות (בקשת פרטיות)" aria-label="מחיקת ${esc(m.name)}">🗑️</button></td></tr>
+        ${S.mk === m.id ? `<tr class="mk-row"><td colspan="7"><div class="mk-box">
+          ${types.length ? `<label class="f-field"><span>סוג הכרטיסייה</span><select id="mk-type">${types.map((t) => `<option value="${esc(t.id)}">${esc(t.name)} – ${t.entries} כניסות · ${Number(t.price).toLocaleString('he-IL')} ₪</option>`).join('')}</select></label>
+          ${m.phone ? '' : '<label class="f-field"><span>נייד (חובה לכרטיסייה)</span><input id="mk-phone" type="tel" dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>'}
+          <button type="button" class="btn" data-mkgo="${m.id}">יצירת הכרטיסייה</button><button type="button" class="btn btn-ghost" data-mkcancel>ביטול</button>` : '<p class="muted">אין סוגי כרטיסיות פעילים – מוסיפים במסך "כרטיסיות".</p>'}
+          <div id="mk-res"></div></div></td></tr>` : ''}`).join('')}
+      </tbody></table></div>` : `<p class="muted">${S.club.length ? 'אין תוצאות.' : 'עדיין אין חברים במועדון. שתפו את הקישור לעמוד ההצטרפות: ' + esc(location.origin) + '/club'}</p>`;
+    $('#nl-n').textContent = S.club.filter((m) => sel.has(m.id) && m.status === 'active').length;
+  };
+  $('#club-q').oninput = draw;
+  v.querySelector('.tabs').onclick = (e) => { const t = e.target.closest('[data-ctab]'); if (!t) return; S.clubTab = t.dataset.ctab; v.querySelectorAll('[data-ctab]').forEach((x) => { x.classList.toggle('on', x === t); x.setAttribute('aria-selected', x === t); }); draw(); };
+  const listBox = $('#club-list');
+  listBox.onchange = (e) => {
+    if (e.target.id === 'club-all') { visible().forEach((m) => (e.target.checked ? sel.add(m.id) : sel.delete(m.id))); return draw(); }
+    const c = e.target.closest('[data-sel]');
+    if (c) { c.checked ? sel.add(c.dataset.sel) : sel.delete(c.dataset.sel); $('#nl-n').textContent = S.club.filter((m) => sel.has(m.id) && m.status === 'active').length; }
+  };
+  listBox.onclick = async (e) => {
+    const mk = e.target.closest('[data-mkcard]');
+    if (mk) { S.mk = mk.dataset.mkcard; return draw(); }
+    if (e.target.closest('[data-mkcancel]')) { S.mk = null; return draw(); }
+    const go = e.target.closest('[data-mkgo]');
+    if (go) {
+      go.disabled = true;
+      const res = await api(`club/${go.dataset.mkgo}/card`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ typeId: $('#mk-type').value, phone: $('#mk-phone')?.value || '' }) });
+      go.disabled = false;
+      if (!res.ok) { $('#mk-res').innerHTML = `<p class="alert">${esc(res.data.error || 'שגיאה')}</p>`; return; }
+      const card = res.data.card;
+      const m = S.club.find((x) => x.id === go.dataset.mkgo);
+      m.phone = card.phone;
+      m.card = { token: card.token, short: card.short, remaining: card.remaining, total: card.total };
+      S.cards = null; // the cards screen reloads its list
+      const link = `${location.origin}/k/${card.token}`;
+      const wa = `https://wa.me/972${card.phone.slice(1)}?text=${encodeURIComponent(`היי ${m.name.split(' ')[0]}, הנה הכרטיסייה הדיגיטלית שלך ב${S.content.settings.name || 'ממלכת הילדים'} 🎟️\n${link}\nמציגים את הקוד בכניסה ונהנים!`)}`;
+      $('#mk-res').innerHTML = `<p class="ok-box">✓ ${res.data.existed ? 'הכניסות נטענו לכרטיסייה הקיימת' : 'הכרטיסייה נוצרה'} · #${esc(card.short)} · ${card.remaining} כניסות</p>
+        <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">שליחת הקישור בוואטסאפ</a><a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank">פתיחת הכרטיסייה</a><button type="button" class="btn btn-ghost btn-sm" data-mkcancel>סגירה</button></p>`;
+      return;
+    }
+    const st = e.target.closest('[data-cst]');
+    if (st) {
+      const res = await api(`club/${st.dataset.cst}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: st.dataset.to }) });
+      if (!res.ok) return toast(res.data.error || 'שגיאה');
+      Object.assign(S.club.find((x) => x.id === st.dataset.cst), { status: res.data.member.status });
+      return draw();
+    }
+    const del = e.target.closest('[data-cdel]');
+    if (del && confirm('למחוק את חבר/ת המועדון לצמיתות? (הכרטיסייה, אם יש, נשארת)')) {
+      const res = await api(`club/${del.dataset.cdel}`, { method: 'DELETE' });
+      if (!res.ok) return toast(res.data.error || 'שגיאה');
+      S.club = S.club.filter((x) => x.id !== del.dataset.cdel);
+      sel.delete(del.dataset.cdel);
+      draw();
+    }
+  };
+  // newsletter
+  const nlBox = $('#nl-box');
+  nlBox.addEventListener('input', (e) => { const k = e.target.dataset.nl; if (k) S.nl[k] = e.target.value; });
+  $('#nl-img').onchange = async (e) => { const url = e.target.files[0] && (await upload(e.target.files[0])); if (url) { S.nl.image = url; viewClub(v); } };
+  if ($('#nl-noimg')) $('#nl-noimg').onclick = () => { S.nl.image = ''; viewClub(v); };
+  const send = async (test) => {
+    const ids = S.club.filter((m) => sel.has(m.id) && m.status === 'active').map((m) => m.id);
+    if (!test) {
+      if (!ids.length) return toast('סמנו ברשימה את החברים שיקבלו את המייל');
+      if (!confirm(`לשלוח את המייל ל-${ids.length} חברי מועדון?`)) return;
+    }
+    const b = test ? $('#nl-test') : $('#nl-send');
+    b.disabled = true;
+    const res = await api(test ? 'club/newsletter/test' : 'club/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: S.nl.subject, text: S.nl.text, image: S.nl.image, email: S.nl.test, ids }) });
+    b.disabled = false;
+    if (!res.ok) return toast(res.data.error || 'השליחה נכשלה');
+    if (test) return toast(`נשלחה בדיקה ל-${S.nl.test} ✓`);
+    toast(`נשלח ל-${res.data.sent} חברים ✓${res.data.failed ? ` · ${res.data.failed} נכשלו` : ''}`);
+    loadHist();
+  };
+  $('#nl-test').onclick = () => send(true);
+  $('#nl-send').onclick = () => send(false);
+  const loadHist = async () => {
+    const h = await api('club/newsletters');
+    const list = h.data.newsletters || [];
+    $('#nl-hist').innerHTML = list.length ? `<ul>${list.map((n) => `<li>${new Date(n.at).toLocaleString('he-IL')} · <strong>${esc(n.subject)}</strong> · נשלח ל-${n.sent}${n.failed ? ` (${n.failed} נכשלו)` : ''}</li>`).join('')}</ul>` : 'עוד לא נשלחו מיילים.';
+  };
+  loadHist();
+  $('#club-csv').onclick = () => {
+    const rows = [['שם', 'מייל', 'נייד', 'יום הולדת ילד/ה', 'הצטרפות', 'סטטוס', 'כרטיסייה'], ...S.club.map((m) => [m.name, m.email, m.phone || '', m.childBirthday || '', (m.joinedAt || '').slice(0, 10), m.status === 'active' ? 'פעיל' : 'הוסר', m.card ? '#' + m.card.short : ''])];
+    const csv = '\ufeff' + rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `club-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
   };
   draw();
 }

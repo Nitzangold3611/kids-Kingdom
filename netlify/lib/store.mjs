@@ -42,6 +42,14 @@ export async function saveContent(content) {
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 
+export const CLUB_DEFAULTS = {
+  enabled: true,
+  title: 'מועדון הלקוחות של ממלכת הילדים',
+  text: 'מצטרפים בחינם ומקבלים ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה – ישר למייל.',
+  perks: '🎁 הטבת הצטרפות בביקור הבא\n🎂 הפתעה ליום ההולדת של הילד/ה\n🔥 מבצעים לחברי המועדון בלבד',
+  welcome: 'שמחים שהצטרפתם! מעכשיו תקבלו ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה.',
+};
+
 /** What the public site may see: hidden rows removed, topics without their recipient emails. */
 export function publicContent(c) {
   const today = todayISO();
@@ -58,6 +66,7 @@ export function publicContent(c) {
     pages: c.pages,
     menu: { categories: cats, items: [...c.menu.items].sort(byOrder) },
     cardTypes: c.cardTypes.filter((t) => t.active).sort(byOrder),
+    club: { enabled: c.club?.enabled !== false, title: c.club?.title || CLUB_DEFAULTS.title, text: c.club?.text ?? CLUB_DEFAULTS.text, perks: c.club?.perks ?? CLUB_DEFAULTS.perks },
     // active and within dates
     promotions: (c.promotions || [])
       .filter((p) => p.active && (!p.start || p.start <= today) && (!p.end || p.end >= today))

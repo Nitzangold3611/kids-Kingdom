@@ -253,8 +253,10 @@ function footer(c) {
         </ul>
         ${mapBlock(s, 190)}
         ${soc.length ? `<div style="display:flex;gap:10px;margin-top:16px">${soc.map(([k, u]) => `<a class="icon-btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${names[k] || k} (נפתח בחלון חדש)">${ICONS[k] || ''}</a>`).join('')}</div>` : ''}
+        ${c.club?.enabled !== false ? `<div class="foot-club"><span><strong>🎈 מועדון הלקוחות</strong><br><span style="opacity:.85">מבצעים והטבות ישר למייל – בחינם</span></span><a class="btn btn-sm" href="/club">להצטרפות</a></div>` : ''}
         <ul class="foot-links">
           ${NAV.slice(1).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}
+          ${c.club?.enabled !== false ? '<li><a href="/club">מועדון לקוחות</a></li>' : ''}
           <li><a href="/accessibility">הצהרת נגישות</a></li>
           <li><a href="/terms">תקנון ופרטיות</a></li>
         </ul>
