@@ -33,62 +33,12 @@ export const fmt = (n) => `${Number(n).toLocaleString('he-IL')} ₪`;
 
 // ---------- data ----------
 let contentPromise;
-// colour theme (settings.theme): dark = black background (default) · gray · color = colourful · white · light = cream.
-// The last choice is cached so the page does not flash.
-// Preview versions for the client: /a /b /c /d (→ ?theme=…) keep that theme for the whole visit and show a switcher.
-export const THEMES = {
-  dark: { label: 'רקע שחור', bar: '#000000' },
-  gray: { label: 'רקע אפור', bar: '#e6e7eb' },
-  color: { label: 'רקע צבעוני', bar: '#ffd6ec' },
-  white: { label: 'רקע לבן', bar: '#ffffff' },
-  night: { label: 'לילה בממלכה', bar: '#0a0f30', dark: true },
-  purple: { label: 'ממלכה סגולה', bar: '#2a0f45', dark: true },
-  sky: { label: 'שמיים ועננים', bar: '#a9dcff' },
-  doodle: { label: 'דודלים', bar: '#ffffff' },
-  stripes: { label: 'פסים צבעוניים', bar: '#ffe0f0' },
-  comic: { label: 'קומיקס', bar: '#fffbe6' },
-  neon: { label: 'ניאון', bar: '#000000', dark: true },
-  clay: { label: 'בועות תלת־ממד', bar: '#f1ecfb' },
-  clean: { label: 'נקי ויוקרתי', bar: '#ffffff' },
-  light: { label: 'רקע שמנת', bar: '#d6339a' },
-};
-THEMES.dark.dark = true;
-export const PREVIEW = [['a', 'dark'], ['b', 'gray'], ['c', 'color'], ['d', 'white'], ['e', 'night'], ['f', 'purple'], ['g', 'sky'], ['h', 'doodle'], ['i', 'stripes'], ['j', 'comic'], ['k', 'neon'], ['l', 'clay'], ['m', 'clean']];
-function previewTheme() {
-  try {
-    const q = new URLSearchParams(location.search).get('theme');
-    if (q && THEMES[q]) sessionStorage.setItem('kk-theme-preview', q);
-    return sessionStorage.getItem('kk-theme-preview');
-  } catch { return null; }
-}
-function applyTheme(theme, cache = true) {
-  const t = previewTheme() || (THEMES[theme] ? theme : 'dark');
-  const b = document.body;
-  if (!b) return;
-  for (const k of Object.keys(THEMES)) b.classList.toggle(`theme-${k}`, k === t);
-  b.classList.toggle('is-dark', !!THEMES[t].dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES[t].bar);
-  if (cache && !previewTheme()) try { localStorage.setItem('kk-theme', t); } catch {}
-}
-try { applyTheme(localStorage.getItem('kk-theme') || 'dark', false); } catch { applyTheme('dark', false); }
-/** Version switcher shown only while previewing /a /b /c /d. */
-function previewBar() {
-  const cur = previewTheme();
-  if (!cur) return;
-  const bar = document.createElement('nav');
-  bar.className = 'theme-preview';
-  bar.setAttribute('aria-label', 'גרסאות עיצוב');
-  bar.innerHTML = `<span>גרסה:</span>${PREVIEW.map(([k, t]) => `<a href="/${k}" class="${t === cur ? 'on' : ''}" title="${THEMES[t].label}"><b>${k.toUpperCase()}</b> ${THEMES[t].label}</a>`).join('')}
-    <button type="button" aria-label="סגירת בורר הגרסאות" title="חזרה לעיצוב הרגיל">✕</button>`;
-  bar.querySelector('button').addEventListener('click', () => { try { sessionStorage.removeItem('kk-theme-preview'); } catch {} location.href = location.pathname; });
-  document.body.append(bar);
-}
 
 export function getContent() {
   contentPromise ||= fetch('/api/content', { headers: { Accept: 'application/json' } }).then((r) => {
     if (!r.ok) throw new Error('content ' + r.status);
     return r.json();
-  }).then((c) => { applyTheme(c.settings?.theme); return c; });
+  });
   return contentPromise;
 }
 
@@ -313,32 +263,6 @@ function footer(c) {
 
 const WA_BY_PAGE = { '/events': 'היי, אשמח לפרטים על אירוע / יום הולדת', '/afterschool': 'היי, אשמח לפרטים על הצהרון', '/punch-card': 'היי, אשמח לפרטים על הכרטיסייה' };
 
-/** Playground picture behind the page that moves slower than the content while scrolling (parallax). */
-const DEFAULT_BG = '/assets/img/playground-real.webp';
-function parallaxBackground(s) {
-  if (s.bgEnabled === false || document.body.dataset.noBg !== undefined) return;
-  const layer = document.createElement('div');
-  layer.className = 'bg-parallax';
-  layer.setAttribute('aria-hidden', 'true');
-  const src = s.bgImage ? imgUrl(s.bgImage, 1600) : DEFAULT_BG;
-  layer.style.setProperty('--bg-img', `url("${src}")`);
-  if (s.bgVeil != null && s.bgVeil !== '') layer.style.setProperty('--bg-veil', String(Math.min(0.9, Math.max(0, Number(s.bgVeil) / 100))));
-  document.body.prepend(layer);
-  document.body.classList.add('has-bg');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // still picture, no movement
-  let ticking = false;
-  const update = () => {
-    ticking = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-    // the layer is taller than the screen: from the top of the page to the bottom it slides up by the extra height
-    layer.style.transform = `translate3d(0, ${-progress * (layer.offsetHeight - innerHeight)}px, 0)`;
-  };
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
-  update();
-}
 
 /** Render header, footer and WhatsApp button around <main>. Returns the site content. */
 export async function initLayout() {
@@ -346,9 +270,7 @@ export async function initLayout() {
   const s = c?.settings || { name: 'ממלכת הילדים' };
   const banners = (c?.env === 'dev' ? '<div class="dev-banner">סביבת בדיקות (dev) – לא האתר האמיתי</div>' : '') + (c?.sample ? '<div class="sample-banner">תצוגה עם תוכן לדוגמה – הפרטים יוחלפו בפרטים האמיתיים מהניהול</div>' : '');
   document.body.insertAdjacentHTML('afterbegin', banners + header(s));
-  if (c) parallaxBackground(s);
   if (c) promoPopup(c);
-  previewBar();
   if (c) {
     const path = location.pathname.replace(/\.html$/, '');
     const wa = s.whatsapp ? `<a class="wa-float" href="${waLink(s, WA_BY_PAGE[path])}" target="_blank" rel="noopener" aria-label="שליחת הודעת וואטסאפ">${ICONS.whatsapp}</a>` : '';

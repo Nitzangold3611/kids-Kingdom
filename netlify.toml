@@ -43,81 +43,76 @@
     X-Frame-Options = "SAMEORIGIN"
 
 # personal punch card: /k/<secret> → the card page
+# old design-preview links (/a … /m) from the client review → home page
 [[redirects]]
   from = "/a"
-  to = "/?theme=dark"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/b"
-  to = "/?theme=gray"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/c"
-  to = "/?theme=color"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/d"
-  to = "/?theme=white"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/e"
-  to = "/?theme=night"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/f"
-  to = "/?theme=purple"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/g"
-  to = "/?theme=sky"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/h"
-  to = "/?theme=doodle"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/i"
-  to = "/?theme=stripes"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/j"
-  to = "/?theme=comic"
-  status = 302
-  force = true
-
-[[redirects]]
-  from = "/k"
-  to = "/?theme=neon"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/l"
-  to = "/?theme=clay"
+  to = "/"
   status = 302
   force = true
 
 [[redirects]]
   from = "/m"
-  to = "/?theme=clean"
+  to = "/"
   status = 302
   force = true
 

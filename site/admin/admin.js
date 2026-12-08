@@ -474,30 +474,6 @@ function viewSettings(v) {
       <label class="f-field wide"><span>מחיר כניסה / הערה בדף הבית</span><input data-f="entryNote" value="${esc(s.entryNote || '')}"></label>
       <label class="f-field wide"><span>הודעה בראש האתר (ריק = מוסתרת)</span><input data-f="announcement" value="${esc(s.announcement || '')}" placeholder="למשל: סגורים מחר לרגל אירוע פרטי"></label>
     </div></section>
-    <section class="panel"><h2>רקע האתר</h2>
-      <p class="muted">תמונה מאחורי התוכן, שזזה לאט כשגוללים. בלי תמונה – מוצג איור המשחקייה. מומלץ תמונה לאורך (למשל 1200×2000).</p>
-      <div class="row-form"><label class="f-field"><span>צבע הרקע של האתר</span><select data-f="theme">
-        <option value="dark" ${(s.theme || 'dark') === 'dark' ? 'selected' : ''}>⬛ שחור – האתר צבעוני על רקע שחור (בלי תמונת רקע)</option>
-        <option value="gray" ${s.theme === 'gray' ? 'selected' : ''}>◻️ אפור בהיר</option>
-        <option value="color" ${s.theme === 'color' ? 'selected' : ''}>🌈 צבעוני</option>
-        <option value="white" ${s.theme === 'white' ? 'selected' : ''}>⬜ לבן</option>
-        <option value="night" ${s.theme === 'night' ? 'selected' : ''}>🌙 לילה בממלכה</option>
-        <option value="purple" ${s.theme === 'purple' ? 'selected' : ''}>👑 ממלכה סגולה</option>
-        <option value="sky" ${s.theme === 'sky' ? 'selected' : ''}>☁️ שמיים ועננים</option>
-        <option value="doodle" ${s.theme === 'doodle' ? 'selected' : ''}>✏️ דודלים</option>
-        <option value="stripes" ${s.theme === 'stripes' ? 'selected' : ''}>🎨 פסים צבעוניים</option>
-        <option value="comic" ${s.theme === 'comic' ? 'selected' : ''}>💥 קומיקס</option>
-        <option value="neon" ${s.theme === 'neon' ? 'selected' : ''}>✨ ניאון</option>
-        <option value="clay" ${s.theme === 'clay' ? 'selected' : ''}>🫧 בועות תלת־ממד</option>
-        <option value="clean" ${s.theme === 'clean' ? 'selected' : ''}>🤍 נקי ויוקרתי</option>
-        <option value="light" ${s.theme === 'light' ? 'selected' : ''}>🟨 שמנת (עם תמונת המשחקייה)</option></select>
-        <small class="muted">לפני שבוחרים אפשר לראות כל עיצוב באתר: ‎/a שחור · ‎/b אפור · ‎/c צבעוני · ‎/d לבן · ‎/e לילה · ‎/f סגול · ‎/g שמיים · ‎/h דודלים · ‎/i פסים · ‎/j קומיקס · ‎/k ניאון · ‎/l בועות · ‎/m נקי</small></label></div>
-      <div class="row-form">
-        <label class="check wide"><input type="checkbox" data-f="bgEnabled" data-t="bool" ${s.bgEnabled !== false ? 'checked' : ''}><span>להציג תמונת רקע</span></label>
-        <div class="f-field wide"><span>תמונת רקע</span>${imageField('bgImage', s.bgImage)}
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-real.webp">צילום המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="">איור המשחקייה</button><button type="button" class="btn btn-ghost btn-sm" data-bgpreset="/assets/img/playground-photo.webp">תמונה לדוגמה (מגלשות)</button></div></div>
-        <label class="f-field"><span>שכבת כיסוי מעל התמונה – בהירה או כהה לפי צבע הרקע (0–90%, יותר = טקסט קריא יותר)</span><input type="number" min="0" max="90" step="5" data-f="bgVeil" data-t="int" value="${s.bgVeil ?? 60}"></label>
-      </div></section>
     <section class="panel"><h2>עיצוב הכרטיסייה הדיגיטלית</h2>
       <p class="muted">איך מוצגות הכניסות בכרטיסייה של הלקוח ובקופה.</p>
       <div class="row-form"><label class="f-field"><span>כל כניסה היא</span><select data-f="cardStyle">
@@ -519,14 +495,6 @@ function viewSettings(v) {
       clearTimeout(viewSettings.t);
       viewSettings.t = setTimeout(() => { { const m = $('#map-prev'); if (m) m.src = `https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed`; } }, 800);
     }
-  });
-  v.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-bgpreset]');
-    if (!b) return;
-    s.bgImage = b.dataset.bgpreset;
-    if (b.dataset.bgpreset.includes('photo') && (s.bgVeil ?? 60) < 75) s.bgVeil = 75; // the photo is dark – more veil keeps text readable
-    markDirty();
-    viewSettings(v);
   });
   $('#copy-prod')?.addEventListener('click', async () => {
     if (!confirm('להחליף את התוכן של סביבת הבדיקות בתוכן של האתר האמיתי?')) return;
