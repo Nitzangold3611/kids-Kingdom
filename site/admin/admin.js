@@ -205,6 +205,8 @@ async function start() {
   await Promise.all(['en', 'ru'].map(loadDict));
   const r = await api('content');
   S.content = r.data;
+  // fields that leaked into the business details from the card-types screen (bug fixed in 0.11.4) – dropped on the next save
+  for (const k of ['price', 'validMonths', 'entries']) delete S.content.settings?.[k];
   S.base = r.data.version;
   S.content.promotions ||= [];
   for (const l of Object.values(LISTS)) getPath(l.path)?.sort(byOrder);
@@ -297,7 +299,11 @@ async function save() {
 addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
 
 function render() {
-  const v = $('#view');
+  // a fresh #view for every screen: listeners a screen put on the view (e.g. the business details form)
+  // must not keep writing into its object from the next screen
+  const old = $('#view');
+  const v = old.cloneNode(false);
+  old.replaceWith(v);
   langBar();
   location.hash = S.view;
   const views = { promos: () => listEditor('promos'), inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, club: viewClub, settings: viewSettings };
