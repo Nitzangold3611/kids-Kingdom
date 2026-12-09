@@ -43,7 +43,8 @@ export default async (req, context) => {
   html = html
     .replace(/<title>[\s\S]*?<\/title>\s*/, '')
     .replace(/<meta name="description"[^>]*>\s*/, '')
-    .replace(/<meta property="og:(title|description|image)"[^>]*>\s*/g, '')
+    .replace(/<meta property="og:(title|description|image|url)"[^>]*>\s*/g, '')
+    .replace(/<link rel="canonical"[^>]*>\s*/, '')
     .replace('</head>', `  ${meta}\n</head>`)
     .replace('<body>', `<body data-promo="${esc(p.slug)}">`);
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Netlify-CDN-Cache-Control': 'public, max-age=60, stale-while-revalidate=300' } });

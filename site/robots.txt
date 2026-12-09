@@ -2,3 +2,6 @@ User-agent: *
 Disallow: /admin
 Disallow: /k/
 Disallow: /register
+Disallow: /api/
+
+Sitemap: https://kids-kingdom.co.il/sitemap.xml
