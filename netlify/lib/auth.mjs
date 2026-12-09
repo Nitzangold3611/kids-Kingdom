@@ -1,6 +1,5 @@
 // Staff session, signed cookie (HMAC-SHA256). Same scheme as Parco.
-//   admin    – Netlify Identity: every manager is invited by e-mail and picks their own password
-//              (ADMIN_PASSWORD, if still set, is an emergency fallback)
+//   admin    – ADMIN_PASSWORD (one password for all managers)
 //   register – REGISTER_PASSWORD: the register screen (/register), punch cards only
 import crypto from 'node:crypto';
 
@@ -44,25 +43,6 @@ export function checkPassword(given) {
   return null;
 }
 
-/**
- * An Identity access token → the manager's e-mail, checked with the site's own Identity service.
- * Only users who were invited (or were given the "admin" role in Netlify) get in – an open sign-up is never enough.
- */
-export async function identityUser(origin, token, fetchImpl = fetch) {
-  if (typeof token !== 'string' || token.length < 20 || token.length > 4000) return null;
-  try {
-    const res = await fetchImpl(`${origin}/.netlify/identity/user`, { headers: { Authorization: `Bearer ${token}` } });
-    if (!res.ok) return null;
-    const u = await res.json();
-    const roles = u?.app_metadata?.roles || [];
-    if (!u?.email || !u.confirmed_at) return null;
-    if (!u.invited_at && !roles.includes('admin')) return null;
-    return { email: String(u.email).toLowerCase() };
-  } catch {
-    return null;
-  }
-}
-
 export function sessionCookie(req, role = 'admin', email = '') {
   const maxAge = role === 'register' ? 30 * 24 * 60 * 60 : MAX_AGE; // the register phone stays logged in
   const token = sign({ role, ...(email ? { email } : {}), exp: Math.floor(Date.now() / 1000) + maxAge });
@@ -79,5 +59,5 @@ export function getSession(req) {
     return null;
   }
 }
-export const isConfigured = () => !!(env('SESSION_SECRET') || env('ADMIN_PASSWORD'));
+export const isConfigured = () => !!env('ADMIN_PASSWORD');
 export const getEnvVar = env;

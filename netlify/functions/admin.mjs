@@ -1,7 +1,7 @@
 // /api/admin/* – staff API. Same structure as Parco: password login → signed cookie with a role.
 //   admin    – everything
 //   register – the register screen only (punch cards)
-import { checkPassword, sessionCookie, clearCookie, getSession, isConfigured, identityUser } from '../lib/auth.mjs';
+import { checkPassword, sessionCookie, clearCookie, getSession, isConfigured } from '../lib/auth.mjs';
 import { loadContent, saveContent, imageStore, dataStore, setEnvFromContext, getEnv } from '../lib/store.mjs';
 import { validateContent } from '../lib/validate.mjs';
 import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inquiries.mjs';
@@ -34,22 +34,13 @@ export default async (req, context) => {
   const route = new URL(req.url).pathname.replace(/^\/api\/admin\/?/, '');
   const method = req.method;
 
-  if (!isConfigured()) return json({ error: 'חסר SESSION_SECRET ב-Netlify' }, 500);
+  if (!isConfigured()) return json({ error: 'לא הוגדרה סיסמת ניהול (ADMIN_PASSWORD) ב-Netlify' }, 500);
   if (method !== 'GET' && !sameOrigin(req)) return json({ error: 'בקשה נחסמה' }, 403);
 
   if (route === 'login' && method === 'POST') {
     const fails = await tooManyFails(context.ip || 'unknown');
     if (fails.blocked) return json({ error: 'יותר מדי ניסיונות. נסו שוב בעוד 15 דקות.' }, 429);
     const body = await req.json().catch(() => ({}));
-    // managers: Netlify Identity (e-mail + their own password, checked in the browser) → our session cookie
-    if (body.identityToken) {
-      const user = await identityUser(new URL(req.url).origin, body.identityToken);
-      if (!user) {
-        await dataStore().setJSON(fails.key, [...fails.list, Date.now()]);
-        return json({ error: 'למשתמש הזה אין הרשאת ניהול. בקשו הזמנה ממנהל האתר.' }, 401);
-      }
-      return json({ ok: true, role: 'admin', email: user.email }, 200, { 'Set-Cookie': sessionCookie(req, 'admin', user.email) });
-    }
     const role = checkPassword(body.password);
     // the admin password works everywhere; the register password only on the register screen
     if (!role || (role !== 'admin' && body.screen !== role)) {
