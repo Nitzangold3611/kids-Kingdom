@@ -1,5 +1,7 @@
 // ממלכת הילדים – shared front-end code: data loading, header/footer, hours, WhatsApp, navigation dialog.
 import { VERSION } from './version.js';
+import { LANG, LOCALE, t, tc, url, learnContent, translatePage, langSwitch } from './i18n.js';
+export { LANG, LOCALE, t, tc, url };
 
 export const ICONS = {
   whatsapp: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.4.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.89 9.88m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.17-1.24-6.16-3.48-8.4"/></svg>',
@@ -30,7 +32,7 @@ export const ICONS = {
 export const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-export const fmt = (n) => `${Number(n).toLocaleString('he-IL')} ₪`;
+export const fmt = (n) => `${Number(n).toLocaleString(LOCALE)} ₪`;
 
 // ---------- data ----------
 let contentPromise;
@@ -39,7 +41,7 @@ export function getContent() {
   contentPromise ||= fetch('/api/content', { headers: { Accept: 'application/json' } }).then((r) => {
     if (!r.ok) throw new Error('content ' + r.status);
     return r.json();
-  });
+  }).then((c) => { learnContent(c); return c; });
   return contentPromise;
 }
 
@@ -115,7 +117,7 @@ export function openStatus(c) {
   }
   return { open: false, text: 'סגור כרגע' };
 }
-export const dateHe = (iso) => new Intl.DateTimeFormat('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
+export const dateHe = (iso) => new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
 
 // ---------- WhatsApp / phone / navigation ----------
 export function waNumber(raw = '') {
@@ -124,7 +126,7 @@ export function waNumber(raw = '') {
   else if (n.startsWith('0')) n = '972' + n.slice(1);
   return n;
 }
-export const waLink = (s, text) => `https://wa.me/${waNumber(s.whatsapp)}?text=${encodeURIComponent(text || s.whatsappMessage || '')}`;
+export const waLink = (s, text) => `https://wa.me/${waNumber(s.whatsapp)}?text=${encodeURIComponent(text ? t(text) : tc(s, 'whatsappMessage') || '')}`;
 export const telLink = (phone = '') => `tel:${phone.replace(/[^\d+]/g, '')}`;
 export function navLinks(s) {
   const q = encodeURIComponent(s.address || '');
@@ -170,7 +172,7 @@ export function openNavDialog(s, parking = false) {
 export function mapBlock(s, height = 220) {
   if (!s.address) return '';
   return `<div class="map-box" style="height:${height}px">
-      <iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed" title="מפה: ${esc(s.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" aria-hidden="true"></iframe>
+      <iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=${{ he: "iw", en: "en", ru: "ru" }[LANG]}&output=embed" title="מפה: ${esc(s.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" aria-hidden="true"></iframe>
       <button type="button" class="map-open" data-nav aria-label="ניווט אלינו – ${esc(s.address)}, בחירת אפליקציית ניווט"><span class="map-cta">${ICONS.nav}ניווט אלינו</span></button>
     </div>`;
 }
@@ -204,7 +206,7 @@ const NAV = [
 const DOT = ['var(--magenta)', 'var(--cherry)', 'var(--tangerine)', 'var(--sun)', 'var(--lime)', 'var(--sky)', 'var(--gold)'];
 
 function header(s) {
-  const here = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+  const here = location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
   return `
   <a class="skip-link" href="#main">דילוג לתוכן</a>
   ${s.announcement ? `<div class="announce" role="note">${esc(s.announcement)}</div>` : ''}
@@ -214,6 +216,7 @@ function header(s) {
       <nav class="main-nav" id="main-nav" aria-label="ניווט ראשי">
         ${NAV.map(([href, label]) => `<a href="${href}" ${here === href ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>
+      ${langSwitch()}
       <button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="תפריט ניווט">${ICONS.menu}</button>
     </div>
   </header>`;
@@ -279,7 +282,7 @@ export async function initLayout() {
   document.body.insertAdjacentHTML('afterbegin', banners + header(s));
   if (c) promoPopup(c);
   if (c) {
-    const path = location.pathname.replace(/\.html$/, '');
+    const path = location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '').replace(/\.html$/, '') || '/';
     const wa = s.whatsapp ? `<a class="wa-float" href="${waLink(s, WA_BY_PAGE[path])}" target="_blank" rel="noopener" aria-label="שליחת הודעת וואטסאפ">${ICONS.whatsapp}</a>` : '';
     document.body.insertAdjacentHTML('beforeend', footer(c) + wa);
     document.addEventListener('click', (ev) => {
@@ -299,6 +302,7 @@ export async function initLayout() {
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && nav.classList.contains('open')) btn.click();
   });
+  translatePage();
   return c;
 }
 
@@ -315,11 +319,11 @@ export function promoCta(p, s, cls = 'btn') {
   if (p.ctaLink === 'whatsapp') return s.whatsapp ? `<a class="${cls} btn-wa" href="${waLink(s, `היי, ראיתי את המבצע "${p.title}" באתר ואשמח לפרטים`)}" target="_blank" rel="noopener">${ICONS.whatsapp}${esc(p.ctaLabel)}</a>` : '';
   return `<a class="${cls}" href="${esc(p.ctaLink)}">${esc(p.ctaLabel)}</a>`;
 }
-export const promoUrl = (p) => `${location.origin}/promos/${encodeURIComponent(p.slug || p.id)}`;
+export const promoUrl = (p) => `${location.origin}${url(`/promos/${encodeURIComponent(p.slug || p.id)}`)}`;
 /** Share buttons for one promotion: native share sheet (phones), WhatsApp, Facebook, Telegram, X, copy link. */
 export function shareBar(p) {
   const url = promoUrl(p);
-  const text = `${p.title}${p.priceText ? ` – ${p.priceText}` : ''}`;
+  const text = `${tc(p, 'title')}${p.priceText ? ` – ${tc(p, 'priceText')}` : ''}`;
   const u = encodeURIComponent(url), t = encodeURIComponent(text);
   const a = (cls, href, icon, label) => `<a class="sh ${cls}" href="${href}" target="_blank" rel="noopener" aria-label="שיתוף ב${label}" title="${label}">${icon}</a>`;
   return `<div class="share" data-share-url="${esc(url)}" data-share-text="${esc(text)}">

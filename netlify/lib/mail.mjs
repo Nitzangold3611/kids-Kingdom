@@ -3,7 +3,7 @@
 import { getEnvVar } from './auth.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const LABELS = { topic: 'נושא', name: 'שם', phone: 'טלפון', email: 'מייל', eventType: 'סוג אירוע', eventDate: 'תאריך מבוקש', kids: 'מספר ילדים', childAge: 'גיל', extras: 'תוספות', message: 'הודעה' };
+const LABELS = { topic: 'נושא', name: 'שם', phone: 'טלפון', email: 'מייל', eventType: 'סוג אירוע', eventDate: 'תאריך מבוקש', kids: 'מספר ילדים', childAge: 'גיל', extras: 'תוספות', message: 'הודעה', lang: 'שפת האתר (כדאי לענות באותה שפה)' };
 
 export async function notifyInquiry(to, inq, siteName) {
   const key = getEnvVar('BREVO_API_KEY');

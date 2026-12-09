@@ -1,5 +1,5 @@
 // Contact form (contact page, event request, afterschool registration) → POST /api/contact
-import { $, esc } from './common.js';
+import { $, esc, LANG } from './common.js';
 
 /**
  * @param {HTMLElement} root
@@ -62,6 +62,7 @@ export function renderForm(root, o) {
     fd.extras = [...form.querySelectorAll('input[name=extras]:checked')].map((x) => x.value);
     fd.consent = form.consent.checked;
     fd.page = o.page;
+    fd.lang = LANG;
     form.querySelectorAll('.f-err').forEach((x) => x.remove());
     form.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
     const btn = $('button[type=submit]', form);

@@ -7,6 +7,44 @@ import { getEnvVar } from './auth.mjs';
 import { dataStore } from './store.mjs';
 
 const API = 'https://api.brevo.com/v3/smtp/email';
+
+// Every member gets the mails in the language of the site they joined from (he / en / ru).
+// Israeli spam law: the subject must start with "פרסומת" – kept in every language, with a translation next to it.
+const M = {
+  he: { dir: 'rtl', hi: 'היי', members: 'חברי המועדון', details: 'לפרטים', ad: 'פרסומת: ', promos: 'למבצעים שלנו',
+    unsub: (n, l) => `קיבלת את המייל כי הצטרפת למועדון הלקוחות של ${n}. <a href="${l}" style="color:${'#d6339a'}">להסרה מרשימת התפוצה לחצו כאן</a>.`,
+    welcomeSubject: (n) => `ברוכים הבאים למועדון של ${n}! 🎈`, welcomeTitle: (f) => `היי ${f}, ברוכים הבאים למועדון! 🎈`,
+    welcome: 'שמחים שהצטרפתם! מעכשיו תקבלו ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה.' },
+  en: { dir: 'ltr', hi: 'Hi', members: 'club members', details: 'Details', ad: 'פרסומת | Advertisement: ', promos: 'See our deals',
+    unsub: (n, l) => `You are receiving this e-mail because you joined the ${n} customer club. <a href="${l}" style="color:${'#d6339a'}">Click here to unsubscribe</a>.`,
+    welcomeSubject: (n) => `Welcome to the ${n} club! 🎈`, welcomeTitle: (f) => `Hi ${f}, welcome to the club! 🎈`,
+    welcome: "We're happy you joined! From now on you'll be the first to hear about our deals, perks and surprises." },
+  ru: { dir: 'ltr', hi: 'Привет', members: 'участники клуба', details: 'Подробнее', ad: 'פרסומת | Реклама: ', promos: 'Наши акции',
+    unsub: (n, l) => `Вы получили это письмо, потому что вступили в клуб клиентов «${n}». <a href="${l}" style="color:${'#d6339a'}">Нажмите здесь, чтобы отписаться</a>.`,
+    welcomeSubject: (n) => `Добро пожаловать в клуб «${n}»! 🎈`, welcomeTitle: (f) => `Привет, ${f}! Добро пожаловать в клуб! 🎈`,
+    welcome: 'Рады, что вы с нами! Теперь вы первыми будете узнавать об акциях, бонусах и сюрпризах.' },
+};
+export const mailLang = (l) => (M[l] ? l : 'he');
+/** The site dictionary (/assets/i18n/<lang>.json) – used for texts the staff did not translate by hand. */
+const DICTS = {};
+async function dict(origin, lang) {
+  if (lang === 'he') return {};
+  if (!DICTS[lang]) DICTS[lang] = await fetch(`${origin}/assets/i18n/${lang}.json`).then((r) => r.json()).then((d) => d.strings || {}).catch(() => ({}));
+  return DICTS[lang];
+}
+/** obj[key] in `lang`: the staff's own translation (key_en / key_ru), the dictionary (whole text or line by line), or null. */
+function trText(obj, key, lang, d) {
+  const he = String(obj?.[key] ?? '');
+  if (lang === 'he') return he;
+  if (obj?.[`${key}_${lang}`]) return obj[`${key}_${lang}`];
+  if (d[he.trim()]) return d[he.trim()];
+  const lines = he.split('\n').map((x) => x.trim()).filter(Boolean);
+  return lines.length && lines.every((x) => d[x]) ? lines.map((x) => d[x]).join('\n') : null;
+}
+async function localSettings(settings = {}, origin, lang) {
+  const d = await dict(origin, lang);
+  return { ...settings, name: trText(settings, 'name', lang, d) || (lang === 'he' ? settings.name : M[lang] && (lang === 'en' ? 'Kids Kingdom' : 'Детское королевство')), address: trText(settings, 'address', lang, d) || settings.address, lang };
+}
 const PINK = '#d6339a';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const mailEnabled = () => !!(getEnvVar('BREVO_API_KEY') && getEnvVar('MAIL_FROM'));
@@ -35,14 +73,17 @@ export async function sendMail({ to, subject, html, headers, versions, tags }, s
 /** Colourful kids look, right-to-left, logo on top, business details + unsubscribe at the bottom. */
 function layout({ title, body, settings: s = {}, origin, footer = '' }) {
   const contact = [s.address, s.phone].filter(Boolean).map(esc).join(' · ');
-  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
-<body style="margin:0;background:#fff3c9;color:#2b2440;font-family:Arial,Helvetica,sans-serif;direction:rtl;text-align:right">
+  const lang = mailLang(s.lang);
+  const dir = M[lang].dir;
+  const home = `${origin}${lang === 'he' ? '' : '/' + lang}/`;
+  return `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;background:#fff3c9;color:#2b2440;font-family:Arial,Helvetica,sans-serif;direction:${dir};text-align:${dir === 'rtl' ? 'right' : 'left'}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(160deg,#ffd9ec,#fff1c4,#d6f5e2,#dbe4ff);background-color:#fff3c9"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:22px;overflow:hidden">
 <tr><td style="height:8px;background:linear-gradient(90deg,#22a35a,#d6339a,#e03a3a,#f2cf4a,#f08a3e,#4a63b5);background-color:${PINK}"></td></tr>
-<tr><td align="center" style="padding:22px 24px 6px"><a href="${esc(origin)}/"><img src="${esc(origin)}/assets/img/logo.png" width="220" alt="${esc(s.name || 'ממלכת הילדים')}" style="display:block;width:220px;max-width:70%;height:auto;border:0"></a></td></tr>
+<tr><td align="center" style="padding:22px 24px 6px"><a href="${esc(home)}"><img src="${esc(origin)}/assets/img/logo.png" width="220" alt="${esc(s.name || 'ממלכת הילדים')}" style="display:block;width:220px;max-width:70%;height:auto;border:0"></a></td></tr>
 <tr><td style="padding:8px 26px 24px;font-size:16px;line-height:1.7">${body}</td></tr>
-<tr><td style="padding:14px 24px;background:#f7f3fb;font-size:12px;line-height:1.6;color:#6b6480">${esc(s.name || 'ממלכת הילדים')}${contact ? ` · ${contact}` : ''} · <a href="${esc(origin)}/" style="color:${PINK}">${esc(origin.replace(/^https?:\/\//, ''))}</a>${footer}</td></tr>
+<tr><td style="padding:14px 24px;background:#f7f3fb;font-size:12px;line-height:1.6;color:#6b6480">${esc(s.name || 'ממלכת הילדים')}${contact ? ` · ${contact}` : ''} · <a href="${esc(home)}" style="color:${PINK}">${esc(origin.replace(/^https?:\/\//, ''))}</a>${footer}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const button = (href, label) => `<p style="margin:20px 0"><a href="${esc(href)}" style="display:inline-block;background:${PINK};color:#fff;text-decoration:none;font-weight:bold;padding:12px 24px;border-radius:999px">${esc(label)}</a></p>`;
@@ -57,29 +98,36 @@ async function linkSecret() {
   return SECRET;
 }
 const sig = (key, id) => crypto.createHmac('sha256', key).update(`unsub:${id}`).digest('hex').slice(0, 20);
-const unsubLink = (origin, id, key) => `${origin}/api/club/unsubscribe?m=${id}&s=${sig(key, id)}`;
+const unsubLink = (origin, id, key, lang = 'he') => `${origin}/api/club/unsubscribe?m=${id}&s=${sig(key, id)}${lang !== 'he' ? `&l=${lang}` : ''}`;
 export async function checkUnsub(id, s) {
   if (!/^[a-f0-9]{24}$/.test(String(id)) || typeof s !== 'string' || s.length !== 20) return false;
   return crypto.timingSafeEqual(Buffer.from(s), Buffer.from(sig(await linkSecret(), id)));
 }
-export const adSubject = (subject) => { const s = String(subject || '').trim(); return /^פרסומת/.test(s) ? s : `פרסומת: ${s}`; };
+export const adSubject = (subject, lang = 'he') => { const s = String(subject || '').trim(); return /^פרסומת/.test(s) ? s : `${M[mailLang(lang)].ad}${s}`; };
 
 /** Plain text from the admin (blank line = new paragraph, a line that is only a URL becomes a button). */
-function textToHtml(text) {
+function textToHtml(text, lang = 'he') {
   return String(text || '').trim().split(/\n\s*\n/).map((p) => {
     const t = p.trim();
-    if (/^https?:\/\/\S+$/.test(t)) return button(t, 'לפרטים');
+    if (/^https?:\/\/\S+$/.test(t)) return button(t, M[lang].details);
     return `<p style="margin:0 0 14px">${esc(t).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" style="color:${PINK}">$1</a>`)}</p>`;
   }).join('');
 }
-const unsubFooter = (name, link) => `<br>קיבלת את המייל כי הצטרפת למועדון הלקוחות של ${esc(name)}. <a href="${esc(link)}" style="color:${PINK}">להסרה מרשימת התפוצה לחצו כאן</a>.`;
-const firstName = (m) => String(m.name || '').trim().split(/\s+/)[0] || 'חברי המועדון';
+const unsubFooter = (name, link, lang = 'he') => `<br>${M[mailLang(lang)].unsub(esc(name), esc(link))}`;
+const firstName = (m, lang = 'he') => String(m.name || '').trim().split(/\s+/)[0] || M[mailLang(lang)].members;
 
-export function newsletterEmail({ subject, text, image }, { settings = {}, origin, member = {}, key = '' }) {
-  const unsub = member.id && key ? unsubLink(origin, member.id, key) : `${origin}/club`;
+/** nl: { subject, text, image, subject_en, text_en, subject_ru, text_ru } – a member gets their language when it was written. */
+export function newsletterEmail(nl, { settings = {}, origin, member = {}, key = '' }) {
+  const want = mailLang(member.lang);
+  const lang = want !== 'he' && nl[`subject_${want}`] && nl[`text_${want}`] ? want : 'he';
+  const subject = lang === 'he' ? nl.subject : nl[`subject_${lang}`];
+  const text = lang === 'he' ? nl.text : nl[`text_${lang}`];
+  const image = nl.image;
+  settings = (settings.byLang || {})[lang] || settings;
+  const unsub = member.id && key ? unsubLink(origin, member.id, key, lang) : `${origin}/club`;
   const img = image ? `<p style="margin:0 0 16px"><img src="${esc(image.startsWith('http') ? image : origin + image)}" width="508" alt="" style="display:block;width:100%;height:auto;border-radius:14px;border:0"></p>` : '';
-  const body = `${img}<p style="margin:0 0 14px">היי ${esc(firstName(member))},</p>${textToHtml(text)}`;
-  return { subject: adSubject(subject), html: layout({ title: adSubject(subject), body, settings, origin, footer: unsubFooter(settings.name || 'ממלכת הילדים', unsub) }), unsub };
+  const body = `${img}<p style="margin:0 0 14px">${M[lang].hi} ${esc(firstName(member, lang))},</p>${textToHtml(text, lang)}`;
+  return { subject: adSubject(subject, lang), html: layout({ title: adSubject(subject, lang), body, settings: { ...settings, lang }, origin, footer: unsubFooter(settings.name || 'ממלכת הילדים', unsub, lang) }), unsub };
 }
 
 /** One personal mail per member (own name + own unsubscribe link), 100 per Brevo call. */
@@ -87,6 +135,8 @@ export async function sendNewsletter(nl, members, { settings, origin }) {
   let sent = 0;
   const errors = [];
   const key = await linkSecret();
+  // the business details in each language, for the footer
+  settings = { ...settings, byLang: Object.fromEntries(await Promise.all(Object.keys(M).map(async (l) => [l, await localSettings(settings, origin, l)]))) };
   for (let i = 0; i < members.length; i += 100) {
     const chunk = members.slice(i, i + 100).map((m) => ({ m, ...newsletterEmail(nl, { settings, origin, member: m, key }) }));
     const versions = chunk.map(({ m, subject, html, unsub }) => ({ to: [{ email: m.email, ...(m.name ? { name: m.name } : {}) }], subject, htmlContent: html, headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }));
@@ -97,19 +147,23 @@ export async function sendNewsletter(nl, members, { settings, origin }) {
   return { sent, failed: members.length - sent, error: errors[0] };
 }
 
-/** Welcome mail right after joining (no-op without Brevo; never throws – joining must not fail because of mail). */
+/** Welcome mail right after joining, in the member's language (no-op without Brevo; never throws – joining must not fail because of mail). */
 export async function sendWelcome(member, { settings = {}, club = {}, origin }) {
   try {
     if (!mailEnabled() || !member?.email) return;
     const key = await linkSecret();
-    const name = settings.name || 'ממלכת הילדים';
-    const perks = String(club.perks || '').split('\n').map((x) => x.trim()).filter(Boolean);
-    const body = `<h1 style="margin:0 0 8px;font-size:23px;color:${PINK}">היי ${esc(firstName(member))}, ברוכים הבאים למועדון! 🎈</h1>
-<p style="margin:0 0 12px">${esc(club.welcome || 'שמחים שהצטרפתם! מעכשיו תקבלו ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה.')}</p>
+    const lang = mailLang(member.lang);
+    const d = await dict(origin, lang);
+    const s = await localSettings(settings, origin, lang);
+    const name = s.name || 'ממלכת הילדים';
+    const welcome = trText(club, 'welcome', lang, d) || M[lang].welcome;
+    const perks = String(trText(club, 'perks', lang, d) || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    const body = `<h1 style="margin:0 0 8px;font-size:23px;color:${PINK}">${esc(M[lang].welcomeTitle(firstName(member, lang)))}</h1>
+<p style="margin:0 0 12px">${esc(welcome)}</p>
 ${perks.length ? `<ul style="margin:0 0 8px;padding-inline-start:20px;line-height:1.9">${perks.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
-${button(`${origin}/promos`, 'למבצעים שלנו')}`;
-    const subject = `ברוכים הבאים למועדון של ${name}! 🎈`;
-    await sendMail({ to: { email: member.email, ...(member.name ? { name: member.name } : {}) }, subject, html: layout({ title: subject, body, settings, origin, footer: unsubFooter(name, unsubLink(origin, member.id, key)) }), tags: ['welcome'] }, name);
+${button(`${origin}${lang === 'he' ? '' : '/' + lang}/promos`, M[lang].promos)}`;
+    const subject = M[lang].welcomeSubject(name);
+    await sendMail({ to: { email: member.email, ...(member.name ? { name: member.name } : {}) }, subject, html: layout({ title: subject, body, settings: s, origin, footer: unsubFooter(name, unsubLink(origin, member.id, key, lang), lang) }), tags: ['welcome'] }, name);
   } catch (e) {
     console.error('welcome mail', e);
   }

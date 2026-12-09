@@ -27,6 +27,7 @@ export default async (req, context) => {
   const inq = {
     topicId: topic?.id || '',
     topic: topic?.name || '',
+    ...(['en', 'ru'].includes(b.lang) ? { lang: b.lang } : {}),
     name: s(b.name, 80),
     phone: cleanPhone(s(b.phone, 25)),
     email: s(b.email, 120),

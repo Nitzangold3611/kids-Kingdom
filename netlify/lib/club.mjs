@@ -10,7 +10,7 @@ const PREFIX = 'club/';
 const idOf = (email) => crypto.createHash('sha256').update(String(email).trim().toLowerCase()).digest('hex').slice(0, 24);
 
 /** Add or re-activate a member; the consent text, time and source are recorded (spam law). */
-export async function joinClub({ name, email, phone = '', childBirthday = '', source }, { ip = '', siteName } = {}) {
+export async function joinClub({ name, email, phone = '', childBirthday = '', source, lang = 'he' }, { ip = '', siteName } = {}) {
   const s = dataStore();
   const id = idOf(email);
   const now = new Date().toISOString();
@@ -23,6 +23,7 @@ export async function joinClub({ name, email, phone = '', childBirthday = '', so
     phone: phone || prev?.phone || '',
     childBirthday: childBirthday || prev?.childBirthday || '',
     status: 'active',
+    lang,
     source: prev?.status === 'active' ? prev.source : source,
     consent: [...(prev?.consent || []), { at: now, source, text: clubConsent(siteName), ip }].slice(-10),
     updatedAt: now,

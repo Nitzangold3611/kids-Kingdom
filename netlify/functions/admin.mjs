@@ -8,6 +8,7 @@ import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inqu
 import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availability, BOOKING_STATUS } from '../lib/bookings.mjs';
 import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, EMAIL } from '../lib/club.mjs';
 import { mailEnabled, sendNewsletter } from '../lib/newsletter.mjs';
+import { translateTexts, translateEnabled } from '../lib/translate.mjs';
 import { getCard, findCard, openCard, renewCard, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
 const MAX_IMAGE = 5 * 1024 * 1024;
@@ -53,7 +54,7 @@ export default async (req, context) => {
 
   const session = getSession(req);
   if (!session) return json({ error: 'נדרשת התחברות' }, 401);
-  if (route === 'me' && method === 'GET') return json({ role: session.role, env: getEnv() });
+  if (route === 'me' && method === 'GET') return json({ role: session.role, env: getEnv(), ai: translateEnabled() });
 
   const allowed = session.role === 'admin' || (session.role === 'register' && /^register\/.+$/.test(route));
   if (!allowed) return json({ error: 'אין הרשאה' }, 403);
@@ -86,6 +87,13 @@ export default async (req, context) => {
     delete copy.sample;
     await saveContent(copy);
     return json({ ok: true, version: copy.version });
+  }
+
+  // AI translation of admin texts (Hebrew → English / Russian) – the staff reviews and saves
+  if (route === 'translate' && method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const r = await translateTexts(b.lang, b.texts);
+    return r.error ? json({ error: r.error }, r.status || 502) : json({ translations: r.translations });
   }
 
   if (route === 'upload' && method === 'POST') {
@@ -156,13 +164,19 @@ export default async (req, context) => {
     if (!mailEnabled()) return json({ error: 'שליחת מיילים לא מחוברת – צריך להגדיר BREVO_API_KEY ו-MAIL_FROM ב-Netlify' }, 409);
     const b = await req.json().catch(() => ({}));
     const nl = { subject: String(b.subject || '').trim().slice(0, 120), text: String(b.text || '').trim().slice(0, 8000), image: /^(\/|https:\/\/)[^\s"'<>]{1,300}$/.test(b.image || '') ? b.image : '' };
+    // optional English / Russian versions – members who joined from /en or /ru get them
+    for (const l of ['en', 'ru']) {
+      const sub = String(b[`subject_${l}`] || '').trim().slice(0, 120);
+      const txt = String(b[`text_${l}`] || '').trim().slice(0, 8000);
+      if (sub && txt) Object.assign(nl, { [`subject_${l}`]: sub, [`text_${l}`]: txt });
+    }
     if (nl.subject.length < 2 || nl.text.length < 2) return json({ error: 'חסרים נושא או תוכן' }, 422);
     const origin = new URL(req.url).origin;
     const { settings } = await loadContent();
     if (route.endsWith('/test')) {
       const email = String(b.email || '').trim().toLowerCase();
       if (!EMAIL.test(email)) return json({ error: 'מייל לבדיקה לא תקין' }, 422);
-      const r = await sendNewsletter(nl, [{ id: '', email, name: 'בדיקה' }], { settings, origin });
+      const r = await sendNewsletter(nl, [{ id: '', email, name: { en: 'Test', ru: 'Тест' }[b.lang] || 'בדיקה', lang: b.lang }], { settings, origin });
       return r.sent ? json({ ok: true }) : json({ error: r.error }, 502);
     }
     const ids = new Set(Array.isArray(b.ids) ? b.ids : []);

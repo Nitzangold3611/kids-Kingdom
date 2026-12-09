@@ -5,7 +5,7 @@ import { VERSION } from '/assets/js/version.js';
 import { dateIL, entriesHTML } from '/assets/js/card-ui.js';
 
 const app = document.getElementById('app');
-const S = { content: null, base: 0, dirty: false, view: 'inquiries', edit: null, env: 'production', saving: false, inquiries: null, cards: null };
+const S = { content: null, base: 0, dirty: false, view: 'inquiries', edit: null, env: 'production', saving: false, inquiries: null, cards: null, editLang: 'he', ai: false };
 
 const VIEWS = [
   ['inquiries', 'פניות', '📥'],
@@ -115,6 +115,8 @@ async function start() {
   if (!me?.ok) return renderLogin();
   if (me.data.role !== 'admin') return renderLogin('הסיסמה הזו פותחת רק את מסך הקופה (/register)');
   S.env = me.data.env;
+  S.ai = !!me.data.ai;
+  await Promise.all(['en', 'ru'].map(loadDict));
   const r = await api('content');
   S.content = r.data;
   S.base = r.data.version;
@@ -142,7 +144,7 @@ function shell() {
           <li><button type="button" id="logout"><span aria-hidden="true">🚪</span>יציאה</button></li></ul></nav>
         <p class="adm-ver">גרסה <span dir="ltr">${VERSION}</span> · תוכן v${S.base}</p>
       </aside>
-      <main class="adm-main" id="view"></main>
+      <main class="adm-main"><div id="langbar"></div><div id="view"></div></main>
     </div>
     <div class="savebar ${S.dirty ? 'show' : ''}" role="region" aria-label="שמירה">
       <span>יש שינויים שלא נשמרו</span>
@@ -210,9 +212,130 @@ addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
 
 function render() {
   const v = $('#view');
+  langBar();
   location.hash = S.view;
   const views = { promos: () => listEditor('promos'), inquiries: viewInquiries, calendar: viewCalendar, topics: () => listEditor('topics'), events: viewEvents, menu: viewMenu, pages: viewPages, hours: viewHours, cards: viewCards, club: viewClub, settings: viewSettings };
   (views[S.view] || viewInquiries)(v);
+}
+
+
+// ---------- edit language: one screen, a switch at the top, and AI translation ----------
+// Hebrew is the source. In English / Russian mode only the text fields are shown; each one edits
+// `<field>_en` / `<field>_ru` and shows the Hebrew under it. An empty translation falls back to the site dictionary.
+const EDIT_LANGS = [['he', 'עברית'], ['en', 'English'], ['ru', 'Русский']];
+const LANG_NAME = { en: 'אנגלית', ru: 'רוסית' };
+const DICT = {};
+const TR_SKIP = new Set(['email', 'slug', 'parkingAddress']);
+const MD = /^(#{1,6}\s+|[-*]\s+)/;
+async function loadDict(l) {
+  if (DICT[l]) return;
+  DICT[l] = (await fetch(`/assets/i18n/${l}.json`).then((r) => r.json()).catch(() => ({}))).strings || {};
+}
+const dictT = (s, L) => (s && s.trim() ? DICT[L]?.[s.trim()] || '' : '');
+/** Translation from the dictionary – whole text, or line by line (keeping "## " / "- "); '' if any line is missing. */
+function fromDict(src, t, L) {
+  if (t === 'tags') { const a = src.split(',').map((x) => dictT(x, L)); return a.every(Boolean) ? a.join(', ') : ''; }
+  const whole = dictT(src, L);
+  if (whole) return whole;
+  const lines = src.split('\n');
+  const out = lines.map((ln) => { if (!ln.trim()) return ln; const pre = ln.match(MD)?.[0] || ''; const tr = dictT(ln.slice(pre.length), L); return tr ? pre + tr : null; });
+  return lines.length > 1 && out.every((x) => x !== null) ? out.join('\n') : '';
+}
+function srcOf(x, f, t) {
+  if (t === 'lines') return (x[f] || []).join('\n');
+  if (t === 'tags') return (x[f] || []).join(', ');
+  if (t === 'extras') return (x[f] || []).map((e) => e.name).join('\n');
+  return String(x[f] ?? '');
+}
+function curOf(x, f, t, L) {
+  const v = x[`${f}_${L}`];
+  if (t === 'lines') return (v || []).join('\n');
+  if (t === 'tags') return (v || []).join(', ');
+  if (t === 'extras') { const a = (x[f] || []).map((e) => e[`name_${L}`] || ''); return a.some(Boolean) ? a.join('\n') : ''; }
+  return v || '';
+}
+const srcNote = (src) => `<small class="tr-src" lang="he" dir="rtl"><b>בעברית:</b> ${esc(src).replace(/\n/g, '<br>')}</small>`;
+/** A stand-alone translated input (FAQ, hours notes). */
+function trInput(obj, key, label, attr) {
+  const L = S.editLang;
+  const src = String(obj[key] || '');
+  return `<span class="tr-cell"><input ${attr} dir="ltr" lang="${L}" data-tr-src="${esc(src)}" value="${esc(obj[`${key}_${L}`] || fromDict(src, '', L))}" aria-label="${esc(label)} – ${LANG_NAME[L]}">${srcNote(src)}</span>`;
+}
+/** Turn a rendered form into its translation form (called by bindFields). */
+function applyEditLang(box, x) {
+  const L = S.editLang;
+  if (L === 'he') return;
+  box.querySelectorAll('[data-f]').forEach((el) => {
+    const f = el.dataset.f;
+    const t = el.dataset.t || '';
+    const textual = el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text');
+    if (!textual || !['', 'lines', 'tags', 'extras'].includes(t) || TR_SKIP.has(f) || el.getAttribute('dir') === 'ltr') return;
+    const src = srcOf(x, f, t);
+    if (!src.trim()) return;
+    el.dataset.f = `${f}_${L}`;
+    el.dataset.trf = f;
+    el.dataset.trSrc = src;
+    if (t === 'extras') el.dataset.t = 'extras-tr';
+    el.value = curOf(x, f, t, L) || fromDict(src, t, L);
+    el.placeholder = '';
+    el.dir = 'ltr';
+    el.lang = L;
+    el.insertAdjacentHTML('afterend', srcNote(src));
+  });
+  box.querySelectorAll('.f-field, label.check, .f-head, .days-pick').forEach((fl) => { if (!fl.querySelector('[data-trf]')) fl.hidden = true; });
+}
+const isOpen = (x) => S.editLang !== 'he' || S.edit === x.id;
+
+function langBar() {
+  const L = S.editLang;
+  document.body.classList.toggle('tr-on', L !== 'he');
+  const bar = $('#langbar');
+  bar.innerHTML = `<div class="langbar" role="group" aria-label="שפת העריכה">
+      <span class="lb-label">שפת עריכה:</span>
+      ${EDIT_LANGS.map(([k, l]) => `<button type="button" class="lb-btn" data-elang="${k}" lang="${k}" aria-pressed="${L === k}">${l}</button>`).join('')}
+      ${L !== 'he' ? `<button type="button" class="btn btn-sky btn-sm lb-ai" id="ai-tr">🤖 תרגום בעזרת AI</button>` : ''}
+    </div>
+    ${L !== 'he' ? `<p class="lb-help">עריכת התרגום ל${LANG_NAME[L]}: מוצגים רק שדות הטקסט, והנוסח בעברית מופיע מתחת לכל שדה. ״תרגום בעזרת AI״ ממלא את השדות הריקים במסך – בדקו, תקנו אם צריך ולחצו ״שמירה ופרסום״. שדה ריק יוצג באתר בעברית.${S.ai ? '' : ' <strong>התרגום האוטומטי עדיין לא מחובר (חסר ANTHROPIC_API_KEY ב-Netlify).</strong>'}</p>` : ''}`;
+  bar.onclick = (e) => {
+    const b = e.target.closest('[data-elang]');
+    if (b && b.dataset.elang !== S.editLang) { S.editLang = b.dataset.elang; render(); }
+    if (e.target.closest('#ai-tr')) aiTranslate(e.target.closest('#ai-tr'));
+  };
+}
+async function aiTranslate(btn) {
+  const L = S.editLang;
+  const all = [...$('#view').querySelectorAll('[data-tr-src]')].filter((el) => !el.closest('[hidden]') && !el.disabled);
+  let els = all.filter((el) => !el.value.trim());
+  if (!els.length) {
+    if (!all.length) return toast('אין במסך הזה טקסטים לתרגום');
+    if (!confirm('כל השדות במסך כבר מתורגמים. לתרגם מחדש את כולם (התרגום הקיים יוחלף)?')) return;
+    els = all;
+  }
+  const texts = [...new Set(els.map((el) => el.dataset.trSrc))];
+  const map = {};
+  btn.disabled = true;
+  btn.textContent = '🤖 מתרגם…';
+  try {
+    for (let i = 0; i < texts.length; i += 40) {
+      const part = texts.slice(i, i + 40);
+      const r = await api('translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: L, texts: part }) });
+      if (!r.ok) { toast(r.data.error || 'התרגום נכשל'); break; }
+      part.forEach((t, j) => (map[t] = r.data.translations[j]));
+    }
+  } catch { /* logged out – api() showed the login */ }
+  if (S.editLang !== L || !btn.isConnected) return;
+  btn.disabled = false;
+  btn.textContent = '🤖 תרגום בעזרת AI';
+  let n = 0;
+  for (const el of els) {
+    const v = map[el.dataset.trSrc];
+    if (!v) continue;
+    el.value = v;
+    el.classList.add('tr-ai');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    n++;
+  }
+  if (n) toast(`תורגמו ${n} שדות ✓ בדקו ולחצו ״שמירה ופרסום״`);
 }
 
 // ---------- generic list editor ----------
@@ -272,6 +395,7 @@ async function upload(file) {
 }
 /** Wire inputs inside `box` to object `x` (live edit). */
 function bindFields(box, x, onChange = () => {}) {
+  applyEditLang(box, x);
   box.addEventListener('input', (e) => {
     const dc = e.target.closest('[data-dayf]');
     if (dc) {
@@ -283,6 +407,13 @@ function bindFields(box, x, onChange = () => {}) {
     const el = e.target.closest('[data-f]');
     if (!el) return;
     const t = el.dataset.t;
+    if (t === 'extras-tr') {
+      const names = el.value.split('\n');
+      (x.extras || []).forEach((ex, i) => { const n = (names[i] || '').trim(); if (n) ex[`name_${S.editLang}`] = n; else delete ex[`name_${S.editLang}`]; });
+      markDirty();
+      onChange();
+      return;
+    }
     let v = el.value;
     if (t === 'bool') v = el.checked;
     else if (t === 'num') v = el.value === '' ? null : Number(el.value);
@@ -326,7 +457,7 @@ function listEditor(key, root = $('#view'), heading = true) {
         ${L.noOrder ? '' : `<button type="button" class="icon" data-up="${i}" aria-label="הזזה למעלה">▲</button><button type="button" class="icon" data-down="${i}" aria-label="הזזה למטה">▼</button>`}
         <button type="button" class="icon danger" data-del="${esc(x.id)}" aria-label="מחיקה">🗑</button>
       </div>
-      ${S.edit === x.id ? `<div class="row-form">${L.fields.map((f) => fieldHTML(key, f, x)).join('')}</div>` : ''}
+      ${isOpen(x) ? `<div class="row-form">${L.fields.map((f) => fieldHTML(key, f, x)).join('')}</div>` : ''}
     </li>`;
   const groups = L.groupBy
     ? S.content.menu.categories.map((c) => ({ title: c.name, items: list.filter((x) => x[L.groupBy] === c.id) }))
@@ -373,15 +504,16 @@ function listEditor(key, root = $('#view'), heading = true) {
       return redraw();
     }
   };
-  const open = root.querySelector('.row-item.editing');
-  if (open) {
+  root.querySelectorAll('.row-item').forEach((open) => {
+    if (!open.querySelector('.row-form')) return;
     const x = list.find((y) => y.id === open.dataset.id);
     bindFields(open.querySelector('.row-form'), x, () => {
       const head = open.querySelector('.row-title');
       head.querySelector('strong').textContent = L.label(x) || '(בלי שם)';
       head.querySelector('small').textContent = L.sub(x).filter(Boolean).join(' · ');
     });
-  }
+  });
+  if (S.editLang !== 'he') root.querySelectorAll('.row-item').forEach((li) => { if (!li.querySelector('[data-tr-src]')) li.hidden = true; });
 }
 
 // ---------- views ----------
@@ -404,7 +536,7 @@ function viewPages(v) {
         <div class="f-field wide"><span>תמונה</span>${imageField('image', p.image)}</div>
       </div>
       <h3>שאלות נפוצות</h3>
-      <div class="faq-list">${(p.faq || []).map((f, i) => `<div class="faq-row" data-i="${i}"><input data-q placeholder="שאלה" value="${esc(f.q)}" aria-label="שאלה"><input data-a placeholder="תשובה" value="${esc(f.a)}" aria-label="תשובה"><button type="button" class="icon danger" data-delfaq="${i}" aria-label="מחיקת שאלה">🗑</button></div>`).join('')}</div>
+      <div class="faq-list">${(p.faq || []).map((f, i) => `<div class="faq-row" data-i="${i}">${S.editLang === 'he' ? `<input data-q placeholder="שאלה" value="${esc(f.q)}" aria-label="שאלה"><input data-a placeholder="תשובה" value="${esc(f.a)}" aria-label="תשובה">` : `${trInput(f, 'q', 'שאלה', 'data-q')}${trInput(f, 'a', 'תשובה', 'data-a')}`}<button type="button" class="icon danger" data-delfaq="${i}" aria-label="מחיקת שאלה">🗑</button></div>`).join('')}</div>
       <button type="button" class="btn btn-ghost btn-sm" data-addfaq>+ הוספת שאלה</button>
     </section>`;
   }).join('');
@@ -415,8 +547,9 @@ function viewPages(v) {
       const row = e.target.closest('.faq-row');
       if (!row) return;
       const f = p.faq[Number(row.dataset.i)];
-      f.q = row.querySelector('[data-q]').value;
-      f.a = row.querySelector('[data-a]').value;
+      const sfx = S.editLang === 'he' ? '' : `_${S.editLang}`;
+      f[`q${sfx}`] = row.querySelector('[data-q]').value;
+      f[`a${sfx}`] = row.querySelector('[data-a]').value;
       markDirty();
     });
     box.addEventListener('click', (e) => {
@@ -443,13 +576,14 @@ function viewHours(v) {
       ${hours.map((h) => `<tr data-day="${h.day}"><th>${DAYS[h.day]}</th>
         <td><input type="checkbox" data-k="closed" ${h.closed ? 'checked' : ''} aria-label="${DAYS[h.day]} סגור"></td>
         ${['open', 'close'].map((k) => `<td><input type="time" data-k="${k}" value="${esc(h[k] || '')}" ${h.closed ? 'disabled' : ''} aria-label="${DAYS[h.day]} ${k === 'open' ? 'פתיחה' : 'סגירה'}"></td>`).join('')}
-        <td><input data-k="note" value="${esc(h.note || '')}" aria-label="${DAYS[h.day]} הערה"></td></tr>`).join('')}
+        <td>${S.editLang === 'he' ? `<input data-k="note" value="${esc(h.note || '')}" aria-label="${DAYS[h.day]} הערה">` : h.note ? trInput(h, 'note', `${DAYS[h.day]} הערה`, 'data-k="note"') : ''}</td></tr>`).join('')}
     </tbody></table></div>
     <div id="special" style="margin-top:28px"></div>`;
   v.querySelector('.hours-edit').addEventListener('input', (e) => {
     const tr = e.target.closest('tr[data-day]');
     const h = S.content.hours.find((x) => x.day === Number(tr.dataset.day));
     const k = e.target.dataset.k;
+    if (k === 'note' && S.editLang !== 'he') { h[`note_${S.editLang}`] = e.target.value; markDirty(); return; }
     h[k] = k === 'closed' ? e.target.checked : e.target.value;
     if (k === 'closed') tr.querySelectorAll('input[type=time]').forEach((i) => (i.disabled = e.target.checked));
     markDirty();
@@ -542,7 +676,7 @@ async function viewInquiries(v) {
         <tr class="inq-row ${S.edit === i.id ? 'open' : ''} st-${i.status}">
           <td data-l="תאריך" class="nowrap">${when(i.createdAt)}</td>
           <td data-l="שם"><button type="button" class="link-btn" data-open="${i.id}" aria-expanded="${S.edit === i.id}"><strong>${esc(i.name)}</strong></button><br><a href="tel:${esc(i.phone)}" dir="ltr" class="muted">${esc(i.phone)}</a></td>
-          <td data-l="נושא">${esc(i.topic)}</td>
+          <td data-l="נושא">${esc(i.topic)}${i.lang ? ` <small class="lang-badge" title="הפנייה נשלחה מהאתר ב${LANG_NAME[i.lang] || ''} – כדאי לענות באותה שפה">${i.lang.toUpperCase()}</small>` : ''}</td>
           <td data-l="פרטים" class="sum">${esc(summary(i))}${i.note ? `<br><small class="note">📝 ${esc(i.note)}</small>` : ''}</td>
           <td data-l="סטטוס"><span class="badge" style="background:${INQ_STATUS[i.status][1]};color:${i.status === 'in_progress' ? 'var(--ink)' : '#fff'}">${INQ_STATUS[i.status][0]}</span></td>
           <td data-l="שינוי סטטוס">${stButtons(i)}</td>
@@ -732,7 +866,7 @@ async function viewClub(v) {
       <th><input type="checkbox" id="club-all" aria-label="סימון הכול" ${allOn ? 'checked' : ''}></th><th>שם</th><th>מייל</th><th>נייד</th><th>הצטרפות</th><th>כרטיסייה</th><th></th></tr></thead><tbody>
       ${list.map((m) => `<tr class="inq-row ${m.status === 'removed' ? 'muted-row' : ''}">
         <td><input type="checkbox" data-sel="${m.id}" ${sel.has(m.id) ? 'checked' : ''} aria-label="סימון ${esc(m.name)}"></td>
-        <td><strong>${esc(m.name)}</strong>${m.childBirthday ? `<br><small class="muted">🎂 יום הולדת לילד/ה: ${fmtD(m.childBirthday)}</small>` : ''}${m.status === 'removed' ? '<br><small class="badge-off">הוסר/ה מהדיוור</small>' : ''}</td>
+        <td><strong>${esc(m.name)}</strong>${m.lang && m.lang !== 'he' ? ` <small class="lang-badge" title="הצטרף/ה מהאתר ב${LANG_NAME[m.lang] || ''}">${m.lang.toUpperCase()}</small>` : ''}${m.childBirthday ? `<br><small class="muted">🎂 יום הולדת לילד/ה: ${fmtD(m.childBirthday)}</small>` : ''}${m.status === 'removed' ? '<br><small class="badge-off">הוסר/ה מהדיוור</small>' : ''}</td>
         <td dir="ltr" style="text-align:start"><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></td>
         <td><span dir="ltr">${esc(m.phone || '—')}</span></td>
         <td>${fmtD(m.joinedAt)}<br><small class="muted">${esc(SRC[String(m.source || '').replace(/-.*/, '')] || m.source || '')}</small></td>
@@ -795,6 +929,21 @@ async function viewClub(v) {
   // newsletter
   const nlBox = $('#nl-box');
   nlBox.addEventListener('input', (e) => { const k = e.target.dataset.nl; if (k) S.nl[k] = e.target.value; });
+  // English / Russian version of the mail (members who joined from /en or /ru get it; the rest get the Hebrew)
+  if (S.editLang !== 'he') {
+    const L = S.editLang;
+    nlBox.querySelectorAll('[data-nl="subject"], [data-nl="text"]').forEach((el) => {
+      const k = el.dataset.nl;
+      el.dataset.nl = `${k}_${L}`;
+      el.value = S.nl[`${k}_${L}`] || '';
+      el.placeholder = '';
+      el.dir = 'ltr';
+      el.lang = L;
+      if (S.nl[k]) el.dataset.trSrc = S.nl[k];
+      el.insertAdjacentHTML('afterend', S.nl[k] ? srcNote(S.nl[k]) : '<small class="tr-src">כתבו קודם את המייל בעברית</small>');
+    });
+    nlBox.querySelector('h2').insertAdjacentHTML('afterend', `<p class="lb-help">הגרסה ב${LANG_NAME[L]} תישלח לחברים שהצטרפו מהאתר ב${LANG_NAME[L]} (מסומנים ${L.toUpperCase()} ברשימה). בלי גרסה – הם יקבלו את המייל בעברית. ״שליחת בדיקה״ שולחת את הגרסה ב${LANG_NAME[L]}.</p>`);
+  }
   $('#nl-img').onchange = async (e) => { const url = e.target.files[0] && (await upload(e.target.files[0])); if (url) { S.nl.image = url; viewClub(v); } };
   if ($('#nl-noimg')) $('#nl-noimg').onclick = () => { S.nl.image = ''; viewClub(v); };
   const send = async (test) => {
@@ -805,7 +954,7 @@ async function viewClub(v) {
     }
     const b = test ? $('#nl-test') : $('#nl-send');
     b.disabled = true;
-    const res = await api(test ? 'club/newsletter/test' : 'club/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: S.nl.subject, text: S.nl.text, image: S.nl.image, email: S.nl.test, ids }) });
+    const res = await api(test ? 'club/newsletter/test' : 'club/newsletter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject: S.nl.subject, text: S.nl.text, subject_en: S.nl.subject_en, text_en: S.nl.text_en, subject_ru: S.nl.subject_ru, text_ru: S.nl.text_ru, image: S.nl.image, email: S.nl.test, lang: S.editLang, ids }) });
     b.disabled = false;
     if (!res.ok) return toast(res.data.error || 'השליחה נכשלה');
     if (test) return toast(`נשלחה בדיקה ל-${S.nl.test} ✓`);
@@ -821,7 +970,7 @@ async function viewClub(v) {
   };
   loadHist();
   $('#club-csv').onclick = () => {
-    const rows = [['שם', 'מייל', 'נייד', 'יום הולדת ילד/ה', 'הצטרפות', 'סטטוס', 'כרטיסייה'], ...S.club.map((m) => [m.name, m.email, m.phone || '', m.childBirthday || '', (m.joinedAt || '').slice(0, 10), m.status === 'active' ? 'פעיל' : 'הוסר', m.card ? '#' + m.card.short : ''])];
+    const rows = [['שם', 'מייל', 'נייד', 'יום הולדת ילד/ה', 'הצטרפות', 'סטטוס', 'כרטיסייה', 'שפה'], ...S.club.map((m) => [m.name, m.email, m.phone || '', m.childBirthday || '', (m.joinedAt || '').slice(0, 10), m.status === 'active' ? 'פעיל' : 'הוסר', m.card ? '#' + m.card.short : '', (m.lang || 'he').toUpperCase()])];
     const csv = '\ufeff' + rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

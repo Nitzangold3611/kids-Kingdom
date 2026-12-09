@@ -1,4 +1,4 @@
-import { initLayout, $, esc, pageHero } from './common.js';
+import { initLayout, $, esc, pageHero, LANG, url } from './common.js';
 
 const c = await initLayout();
 const club = c?.club || {};
@@ -21,6 +21,7 @@ form.addEventListener('submit', async (e) => {
   const body = Object.fromEntries(new FormData(form));
   body.consent = form.consent.checked;
   body.src = src;
+  body.lang = LANG;
   try {
     const r = await fetch('/api/club', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
@@ -28,7 +29,7 @@ form.addEventListener('submit', async (e) => {
     form.innerHTML = `<div class="center" style="padding:20px 0"><div style="font-size:3rem">🎉</div>
       <h2>${d.existed ? 'אתם כבר במועדון!' : 'ברוכים הבאים למועדון!'}</h2>
       <p>${d.existed ? 'הפרטים עודכנו. נמשיך לשלוח לכם את ההטבות למייל.' : 'שלחנו לכם מייל ברוכים הבאים (שווה להציץ גם בתיקיית הקידומי מכירות / ספאם).'}</p>
-      <a class="btn" href="/promos">למבצעים שלנו</a></div>`;
+      <a class="btn" href="${url('/promos')}">למבצעים שלנו</a></div>`;
   } catch (err) {
     alertBox.textContent = err.message;
     alertBox.hidden = false;

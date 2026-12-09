@@ -1,0 +1,8 @@
+{"dir": "ltr", "locale": "en_US", "site": "Kids Kingdom", "todo": "TO COMPLETE", "draft": "Draft – some details are still missing and will be completed soon.",
+ "titles": {"privacy": "Privacy Policy", "terms": "Website Terms of Use", "accessibility": "Accessibility Statement"},
+ "desc": {"privacy": "Kids Kingdom privacy policy – what information is collected, why, who it is shared with, and your rights.",
+          "terms": "Kids Kingdom website terms – events, digital punch card, deals and the customer club.",
+          "accessibility": "Kids Kingdom accessibility statement – accessibility of the website and the venue, and the accessibility coordinator's details."},
+ "labels": {"address": "address", "phone": "phone", "email": "e-mail", "legal_name": "business owner / company name", "legal_id": "business / company no.",
+            "jurisdiction": "court city", "event_policy": "event deposit and cancellation policy", "card_policy": "punch card refund / cancellation policy",
+            "physical": "physical accessibility of the venue", "coordinator_name": "accessibility coordinator's name", "coordinator_phone": "accessibility coordinator's phone", "coordinator_email": "accessibility coordinator's e-mail"}}

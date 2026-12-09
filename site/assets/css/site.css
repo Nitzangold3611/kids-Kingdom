@@ -542,8 +542,16 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .legal h2:first-child { margin-top: 0; }
 .legal table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: .95rem; }
 .legal th, .legal td { border: 1px solid var(--line); padding: 8px 10px; text-align: start; vertical-align: top; }
-.legal th { background: #fbe8f3; }
+.legal th { background: #fbe8f3; color: var(--ink, #2b2440); }
 .legal mark.todo, .legal [data-s] { border-radius: 4px; }
 .legal mark.todo { background: #fff1a8; color: #6b4e00; padding: 0 4px; }
 .legal-draft { font-size: .9rem; margin-top: 20px; }
 @media (max-width: 640px) { .legal table, .legal thead, .legal tbody, .legal tr, .legal th, .legal td { display: block; } .legal thead { display: none; } .legal td { border: 0; padding: 2px 0; } .legal tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; } .legal td:first-child { font-weight: 700; } }
+
+/* language switch (עב / EN / RU) */
+.lang-switch { display: flex; gap: 2px; background: #f4eff8; border-radius: 999px; padding: 3px; justify-self: end; }
+.lang-switch a { text-decoration: none; font-weight: 700; font-size: .85rem; color: var(--ink); padding: 5px 10px; border-radius: 999px; line-height: 1; }
+.lang-switch a[aria-current="true"] { background: var(--magenta); color: #fff; }
+.lang-switch a:hover:not([aria-current]) { background: #fff; }
+@media (min-width: 981px) { .site-header .lang-switch { grid-column: 3; grid-row: 1; } }
+@media (max-width: 980px) { .site-header .lang-switch { margin-inline-start: auto; margin-inline-end: 10px; } }
