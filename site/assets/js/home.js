@@ -17,7 +17,7 @@ $('#why').innerHTML = [
   ['sparkles', 'צבעוני ושמח', 'מתחמי משחק לכל גיל', 'tangerine'],
   ['crown', 'כל ילד הוא מלך', 'צוות חם שמכיר את הילדים', 'royal'],
 ].map(([ic, t, d, col]) => `<div><span class="dot bg-${col}">${ICONS[ic]}</span><span><h3>${esc(t)}</h3><p>${esc(d)}</p></span></div>`).join('');
-if (s.address) $('#where-map').innerHTML = `<p class="muted center" style="margin-top:0">${esc(s.address)}${s.parkingNote ? ` · ${esc(s.parkingNote)}` : ''}</p>${mapBlock(s, 300)}`;
+if (s.address) $('#where-map').innerHTML = `<p class="center" style="margin-top:0"><span class="hl-text">${esc(s.address)}${s.parkingNote ? ` · ${esc(s.parkingNote)}` : ''}</span></p>${mapBlock(s, 300)}`;
 else $('#where').hidden = true;
 const promos = (c?.promotions || []).slice(0, 3);
 if (promos.length) {

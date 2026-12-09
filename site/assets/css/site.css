@@ -530,3 +530,8 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .contact-list .parking { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .contact-list .parking > span > span:last-child { display: inline; }
 .contact-list .link-btn { color: var(--magenta); }
+
+/* home page: secondary lines bigger and bolder, on a light highlight so they read well over the doodles */
+.hl-text { display: inline-block; font-size: 1.25rem; font-weight: 700; color: #231d38; background: rgb(255 255 255 / .82); border-radius: 14px; padding: 6px 16px; margin-bottom: 16px; box-shadow: 0 4px 14px rgb(43 36 64 / .08); }
+.hero .lead { font-size: 1.4rem; font-weight: 700; color: #231d38; max-width: 560px; background: rgb(255 255 255 / .82); border-radius: 14px; padding: 8px 16px; box-shadow: 0 4px 14px rgb(43 36 64 / .08); width: fit-content; }
+.hero .entry { font-size: 1.15rem; font-weight: 800; background: rgb(255 255 255 / .82); border-radius: 12px; padding: 6px 14px; width: fit-content; }
