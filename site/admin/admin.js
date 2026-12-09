@@ -920,7 +920,7 @@ async function viewClub(v) {
       </div><input class="input" id="club-q" placeholder="חיפוש שם / מייל / נייד" style="max-width:260px"></div>
       <div id="club-list"><p class="muted">טוען…</p></div>
     </section>
-    <section class="panel" id="nl-box"><h2>💌 שליחת מייל לחברי המועדון</h2>
+    <section class="panel" id="nl-box"><details class="nl-fold" ${S.nlOpen ? 'open' : ''}><summary><h2>💌 שליחת מייל לחברי המועדון</h2><span class="nl-fold-hint">${S.nlOpen ? 'מזעור ▲' : 'פתיחה ▼'}</span></summary>
       <p class="muted">נשלח לחברים <strong>הפעילים שמסומנים</strong> ברשימה למעלה. לפי החוק הנושא מתחיל ב"פרסומת:" ובתחתית כל מייל יש קישור הסרה – זה נעשה אוטומטית. כדאי לשלוח קודם בדיקה לעצמכם.</p>
       <div class="row-form">
         <label class="f-field wide"><span>נושא המייל</span><input data-nl="subject" maxlength="120" value="${esc(S.nl.subject)}" placeholder="למשל: חנוכה בממלכה – 1+1 על כניסות!"></label>
@@ -931,7 +931,7 @@ async function viewClub(v) {
       </div>
       <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="nl-test">📨 שליחת בדיקה</button><button class="btn" type="button" id="nl-send">🚀 שליחה למסומנים (<span id="nl-n">0</span>)</button></p>
       <details style="margin-top:8px"><summary>מיילים שנשלחו</summary><div id="nl-hist" class="muted">טוען…</div></details>
-    </section>
+    </details></section>
     <section class="panel"><h2>עמוד ההצטרפות ומייל הברוכים הבאים</h2>
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="enabled" data-t="bool" ${club.enabled !== false ? 'checked' : ''}><span>להציג את המועדון באתר (עמוד ‎/club והזמנה בתחתית האתר)</span></label>
@@ -1024,6 +1024,8 @@ async function viewClub(v) {
   };
   // newsletter
   const nlBox = $('#nl-box');
+  const fold = nlBox.querySelector('.nl-fold');
+  fold.addEventListener('toggle', () => { S.nlOpen = fold.open; fold.querySelector('.nl-fold-hint').textContent = fold.open ? 'מזעור ▲' : 'פתיחה ▼'; });
   nlBox.addEventListener('input', (e) => { const k = e.target.dataset.nl; if (k) S.nl[k] = e.target.value; });
   // English / Russian version of the mail (members who joined from /en or /ru get it; the rest get the Hebrew)
   if (S.editLang !== 'he') {

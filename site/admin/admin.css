@@ -188,3 +188,8 @@ body.tr-on .hours-edit input[type=time], body.tr-on .hours-edit input[type=check
 .lock-panel { margin-bottom: 18px; }
 .lock-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; color: var(--ink); }
 .lock-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff3f3; border-radius: 12px; padding: 8px 12px; }
+.nl-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+.nl-fold > summary::-webkit-details-marker { display: none; }
+.nl-fold > summary h2 { margin: 0; }
+.nl-fold[open] > summary { margin-bottom: 12px; }
+.nl-fold-hint { font-weight: 700; font-size: .9rem; color: #a51f72; white-space: nowrap; }
