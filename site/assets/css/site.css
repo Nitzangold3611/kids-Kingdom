@@ -171,9 +171,10 @@ img { max-width: 100%; height: auto; display: block; }
 /* cafeteria */
 .cat-nav { position: sticky; top: 70px; z-index: 30; background: rgb(255 249 238 / .95); padding: 10px 0; }
 .cat-nav ul { display: flex; gap: 8px; overflow-x: auto; list-style: none; margin: 0; padding: 0 0 4px; }
+/* centred when it fits, still scrollable from the start when it doesn't */
+.cat-nav li:first-child { margin-inline-start: auto; } .cat-nav li:last-child { margin-inline-end: auto; }
 .cat-nav a { display: block; white-space: nowrap; color: #fff; text-decoration: none; font-weight: 700; border-radius: 999px; padding: 8px 18px; }
-.cat h2 { display: flex; align-items: center; gap: 10px; }
-.cat h2::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--c, var(--magenta)); }
+.cat h2 { text-align: center; }
 .cat { scroll-margin-top: 150px; margin-bottom: 40px; }
 .items { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 420px)); justify-content: center; }
 .item { display: flex; gap: 14px; background: #fff; border-radius: 22px; padding: 12px; box-shadow: 0 3px 10px rgb(0 0 0 / .06); }
@@ -520,3 +521,12 @@ html { background: #fff6e0; }
 .alert.warn { background: #fff4d6; color: #7a5a00; }
 /* lead line under a form title (events booking) – bigger and highlighted */
 .form-lead { font-size: 1.3rem; font-weight: 700; color: var(--magenta); background: #fff0f8; border-inline-start: 5px solid var(--magenta); border-radius: 12px; padding: 10px 16px; margin: 4px 0 18px; }
+
+/* afterschool + about pages: bigger, bolder text, on a light panel so it reads well over the doodles */
+body:is([data-page="afterschool"], [data-page="about"]) .rich, body:is([data-page="afterschool"], [data-page="about"]) .faq { font-size: 1.15rem; font-weight: 500; color: #231d38; }
+body:is([data-page="afterschool"], [data-page="about"]) .rich strong, body:is([data-page="afterschool"], [data-page="about"]) .rich b { font-weight: 800; }
+body:is([data-page="afterschool"], [data-page="about"]) .rich h2, body:is([data-page="afterschool"], [data-page="about"]) .rich h3 { font-size: 1.2em; }
+body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { background: rgb(255 255 255 / .88); border-radius: var(--radius); padding: 22px 26px; box-shadow: var(--shadow); }
+.contact-list .parking { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.contact-list .parking > span > span:last-child { display: inline; }
+.contact-list .link-btn { color: var(--magenta); }

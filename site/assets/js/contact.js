@@ -12,6 +12,7 @@ if (c) {
       ${s.phone ? `<li><a href="${telLink(s.phone)}"><span style="color:var(--grass)">${ICONS.phone}</span><span dir="ltr">${esc(s.phone)}</span></a></li>` : ''}
       ${s.email ? `<li><a href="mailto:${esc(s.email)}"><span style="color:var(--sky)">${ICONS.mail}</span>${esc(s.email)}</a></li>` : ''}
       ${s.address ? `<li><span><span style="color:var(--magenta)">${ICONS.pin}</span>${esc(s.address)}</span></li>` : ''}
+      ${s.parkingNote || s.parkingAddress ? `<li class="parking"><span><span style="color:var(--sky)">${ICONS.parking}</span><span>חניה${s.parkingNote ? `: ${esc(s.parkingNote)}` : ''}</span></span>${s.parkingAddress ? `<button type="button" class="link-btn" data-nav-parking>ניווט לחניה ←</button>` : ''}</li>` : ''}
     </ul>
     <div style="display:flex;flex-wrap:wrap;gap:10px">
       ${s.whatsapp ? `<a class="btn btn-wa" href="${waLink(s)}" target="_blank" rel="noopener">${ICONS.whatsapp}וואטסאפ</a>` : ''}
