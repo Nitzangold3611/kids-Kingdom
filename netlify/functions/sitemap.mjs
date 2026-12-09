@@ -8,7 +8,7 @@ const PAGES = ['/', '/events', '/afterschool', '/cafeteria', '/promos', '/punch-
 export default async (req, context) => {
   setEnvFromContext(context);
   const c = publicContent(await loadContent());
-  const urls = [...PAGES, ...(c.promotions || []).map((p) => `/promos/${encodeURIComponent(p.slug || p.id)}`)];
+  const urls = [...PAGES.filter((u) => u !== '/afterschool' || c.pages?.afterschool?.enabled !== false), ...(c.promotions || []).map((p) => `/promos/${encodeURIComponent(p.slug || p.id)}`)];
   const today = new Date().toISOString().slice(0, 10);
   const alts = (u) => [['he', ''], ['en', '/en'], ['ru', '/ru'], ['x-default', '']].map(([l, pre]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${pre}${u === '/' && pre ? '/' : u}"/>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

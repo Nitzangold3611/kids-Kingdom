@@ -201,3 +201,4 @@ body.tr-on .hours-edit input[type=time], body.tr-on .hours-edit input[type=check
 .icon-mini { border: 2px solid var(--line); background: #fff; border-radius: 8px; width: 30px; height: 28px; cursor: pointer; font: inherit; line-height: 1; }
 .icon-mini:disabled { opacity: .35; cursor: default; }
 .icon-mini.danger { color: #b32020; }
+.switch-row { background: #f3effa; border-radius: 12px; padding: 10px 12px; }

@@ -206,7 +206,8 @@ const NAV = [
 ];
 const DOT = ['var(--magenta)', 'var(--cherry)', 'var(--tangerine)', 'var(--sun)', 'var(--lime)', 'var(--sky)', 'var(--gold)'];
 
-const navFor = (c) => NAV.filter(([h]) => h !== '/club' || c?.club?.enabled !== false);
+export const afterschoolOn = (c) => c?.pages?.afterschool?.enabled !== false;
+const navFor = (c) => NAV.filter(([h]) => (h !== '/club' || c?.club?.enabled !== false) && (h !== '/afterschool' || afterschoolOn(c)));
 function header(s, c) {
   const here = location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
   return `

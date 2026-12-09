@@ -1,10 +1,12 @@
 // Afterschool / About – text pages edited in the admin. <body data-page="afterschool|about">
-import { initLayout, $, esc, imgTag, richText, pageHero } from './common.js';
+import { initLayout, $, esc, imgTag, richText, pageHero, afterschoolOn, url } from './common.js';
 import { renderForm } from './form.js';
 
 const slug = document.body.dataset.page;
 const c = await initLayout();
 const p = c?.pages?.[slug];
+// the afterschool page can be switched off in the admin → its address leads to the home page
+if (slug === 'afterschool' && c && !afterschoolOn(c)) location.replace(url('/'));
 const color = slug === 'about' ? 'grass' : 'sky';
 if (p) {
   document.title = `${p.title} | ${c.settings.name}`;

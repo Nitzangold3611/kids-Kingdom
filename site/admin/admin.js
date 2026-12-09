@@ -572,6 +572,7 @@ function viewPages(v) {
     return `<section class="panel page-form" data-page="${k}" style="margin-bottom:22px">
       <h2>${k === 'about' ? 'עמוד אודותינו' : 'עמוד הצהרון'} <a class="muted" style="font-size:.9rem" href="/${k}" target="_blank">צפייה ←</a></h2>
       <div class="row-form">
+        ${k === 'afterschool' ? `<label class="check wide switch-row"><input type="checkbox" data-f="enabled" data-t="bool" ${p.enabled !== false ? 'checked' : ''}><span><strong>עמוד הצהרון מוצג באתר</strong> – כשהמפסק כבוי, הצהרון יורד מהתפריט, מתחתית האתר ומדף הבית, והכתובת ‎/afterschool‎ מעבירה לדף הבית</span></label>` : ''}
         <label class="f-field wide"><span>כותרת</span><input data-f="title" value="${esc(p.title)}"></label>
         <label class="f-field wide"><span>פתיח</span><textarea data-f="intro" rows="2">${esc(p.intro)}</textarea></label>
         <label class="f-field wide"><span>תוכן</span><textarea data-f="body" rows="12">${esc(p.body)}</textarea>
