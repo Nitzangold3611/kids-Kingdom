@@ -907,6 +907,8 @@ async function viewCards(v) {
 }
 
 // ---------- customer club: members, punch card for a member, newsletters ----------
+/** Fold state of an admin area (open / closed), kept while working. */
+const fold = (k, dflt) => (S.folds ||= {})[k] ?? dflt;
 async function viewClub(v) {
   const club = (S.content.club ||= { enabled: true, title: 'מועדון הלקוחות של ממלכת הילדים', text: 'מצטרפים בחינם ומקבלים ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה – ישר למייל.', perks: '🎁 הטבת הצטרפות בביקור הבא\n🎂 הפתעה ליום ההולדת של הילד/ה\n🔥 מבצעים לחברי המועדון בלבד', welcome: 'שמחים שהצטרפתם! מעכשיו תקבלו ראשונים את המבצעים, ההטבות וההפתעות של המשחקייה.' });
   S.nl ||= { subject: '', text: '', image: '', test: '' };
@@ -914,13 +916,13 @@ async function viewClub(v) {
   v.innerHTML = `<div class="view-head"><h1>מועדון לקוחות</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="/club" target="_blank">👀 עמוד ההצטרפות</a><button class="btn btn-ghost btn-sm" type="button" id="club-csv">⬇️ ייצוא לאקסל (CSV)</button></div></div>
     <p class="muted">לקוחות מצטרפים בעמוד ‎/club ובתחתית כל עמוד באתר. מכאן אפשר לשלוח להם מיילים, ולפתוח כרטיסייה לחבר מועדון בלחיצה.</p>
     <div id="club-mail-note"></div>
-    <section class="panel"><h2>החברים</h2>
+    <section class="panel"><details class="nl-fold" data-fold="members" ${fold('members', true) ? 'open' : ''}><summary><h2>👥 החברים</h2><span class="nl-fold-hint">${fold('members', true) ? 'מזעור ▲' : 'פתיחה ▼'}</span></summary>
       <div class="club-tools"><div class="tabs" role="tablist">
         ${[['active', 'פעילים'], ['removed', 'הוסרו מהדיוור'], ['all', 'הכול']].map(([k, l]) => `<button type="button" role="tab" class="tab ${S.clubTab === k ? 'on' : ''}" data-ctab="${k}" aria-selected="${S.clubTab === k}">${l} <span data-ccount="${k}"></span></button>`).join('')}
       </div><input class="input" id="club-q" placeholder="חיפוש שם / מייל / נייד" style="max-width:260px"></div>
       <div id="club-list"><p class="muted">טוען…</p></div>
-    </section>
-    <section class="panel" id="nl-box"><details class="nl-fold" ${S.nlOpen ? 'open' : ''}><summary><h2>💌 שליחת מייל לחברי המועדון</h2><span class="nl-fold-hint">${S.nlOpen ? 'מזעור ▲' : 'פתיחה ▼'}</span></summary>
+    </details></section>
+    <section class="panel" id="nl-box"><details class="nl-fold" data-fold="nl" ${fold('nl', false) ? 'open' : ''}><summary><h2>💌 שליחת מייל לחברי המועדון</h2><span class="nl-fold-hint">${fold('nl', false) ? 'מזעור ▲' : 'פתיחה ▼'}</span></summary>
       <p class="muted">נשלח לחברים <strong>הפעילים שמסומנים</strong> ברשימה למעלה. לפי החוק הנושא מתחיל ב"פרסומת:" ובתחתית כל מייל יש קישור הסרה – זה נעשה אוטומטית. כדאי לשלוח קודם בדיקה לעצמכם.</p>
       <div class="row-form">
         <label class="f-field wide"><span>נושא המייל</span><input data-nl="subject" maxlength="120" value="${esc(S.nl.subject)}" placeholder="למשל: חנוכה בממלכה – 1+1 על כניסות!"></label>
@@ -932,15 +934,17 @@ async function viewClub(v) {
       <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="nl-test">📨 שליחת בדיקה</button><button class="btn" type="button" id="nl-send">🚀 שליחה למסומנים (<span id="nl-n">0</span>)</button></p>
       <details style="margin-top:8px"><summary>מיילים שנשלחו</summary><div id="nl-hist" class="muted">טוען…</div></details>
     </details></section>
-    <section class="panel"><h2>עמוד ההצטרפות ומייל הברוכים הבאים</h2>
+    <section class="panel" id="join-box"><details class="nl-fold" data-fold="join" ${fold('join', false) ? 'open' : ''}><summary><h2>📝 עמוד ההצטרפות ומייל הברוכים הבאים</h2><span class="nl-fold-hint">${fold('join', false) ? 'מזעור ▲' : 'פתיחה ▼'}</span></summary>
       <div class="row-form">
         <label class="check wide"><input type="checkbox" data-f="enabled" data-t="bool" ${club.enabled !== false ? 'checked' : ''}><span>להציג את המועדון באתר (עמוד ‎/club והזמנה בתחתית האתר)</span></label>
         <label class="f-field wide"><span>כותרת העמוד</span><input data-f="title" value="${esc(club.title || '')}"></label>
         <label class="f-field wide"><span>טקסט פתיחה</span><textarea data-f="text" rows="2">${esc(club.text || '')}</textarea></label>
         <label class="f-field wide"><span>ההטבות (שורה לכל הטבה)</span><textarea data-f="perks" rows="4">${esc(club.perks || '')}</textarea></label>
         <label class="f-field wide"><span>טקסט במייל "ברוכים הבאים" (נשלח אוטומטית למצטרפים חדשים)</span><textarea data-f="welcome" rows="2">${esc(club.welcome || '')}</textarea></label>
-      </div><p class="muted" style="margin:0">השינויים כאן נשמרים בכפתור "שמירה ופרסום באתר".</p></section>`;
-  bindFields(v.querySelectorAll('section.panel')[2], club);
+      </div><p class="muted" style="margin:0">השינויים כאן נשמרים בכפתור "שמירה ופרסום באתר".</p></details></section>`;
+  bindFields($('#join-box'), club);
+  // each area folds open / closed, and stays so while working in the admin
+  v.querySelectorAll('.nl-fold[data-fold]').forEach((d) => d.addEventListener('toggle', () => { S.folds[d.dataset.fold] = d.open; d.querySelector('.nl-fold-hint').textContent = d.open ? 'מזעור ▲' : 'פתיחה ▼'; }));
   const sel = (S.clubSel ||= new Set());
   const r = await api('club');
   if (!r.ok) { $('#club-list').innerHTML = `<p class="alert">${esc(r.data.error || 'שגיאה')}</p>`; return; }
@@ -1024,8 +1028,6 @@ async function viewClub(v) {
   };
   // newsletter
   const nlBox = $('#nl-box');
-  const fold = nlBox.querySelector('.nl-fold');
-  fold.addEventListener('toggle', () => { S.nlOpen = fold.open; fold.querySelector('.nl-fold-hint').textContent = fold.open ? 'מזעור ▲' : 'פתיחה ▼'; });
   nlBox.addEventListener('input', (e) => { const k = e.target.dataset.nl; if (k) S.nl[k] = e.target.value; });
   // English / Russian version of the mail (members who joined from /en or /ru get it; the rest get the Hebrew)
   if (S.editLang !== 'he') {
