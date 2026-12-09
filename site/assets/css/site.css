@@ -32,7 +32,7 @@ h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); }
 h3 { font-size: 1.3rem; }
 a { color: inherit; }
 img { max-width: 100%; height: auto; display: block; }
-.wrap { max-width: 1140px; margin: 0 auto; padding: 0 18px; }
+.wrap { width: min(100% - clamp(32px, 5vw, 96px), var(--wrap, 1520px)); margin-inline: auto; }
 .muted { color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; top: -60px; right: 12px; z-index: 100; background: #fff; padding: 8px 16px; border-radius: 999px; }
@@ -74,6 +74,12 @@ img { max-width: 100%; height: auto; display: block; }
 .main-nav a:nth-child(7n+4) { color: var(--tangerine); } .main-nav a:nth-child(7n+5) { color: var(--sky); } .main-nav a:nth-child(7n+6) { color: var(--grass); } .main-nav a:nth-child(7n+7) { color: var(--cocoa); }
 .main-nav a:hover, .main-nav a[aria-current="page"] { background: var(--cream); }
 .main-nav a[aria-current="page"] { box-shadow: inset 0 0 0 2px currentColor; }
+/* desktop: logo at the start, menu in the middle of the bar */
+@media (min-width: 981px) {
+  .site-header .wrap { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .site-header .brand { justify-self: start; }
+  .site-header .main-nav { justify-self: center; }
+}
 .menu-toggle { display: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--magenta); color: #fff; cursor: pointer; }
 .menu-toggle svg { width: 24px; height: 24px; }
 @media (max-width: 980px) {
@@ -206,7 +212,7 @@ img { max-width: 100%; height: auto; display: block; }
 .av-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 600px) { .av-grid { gap: 4px; } }
 .av-dh { text-align: center; font-weight: 700; color: var(--muted); font-size: .9rem; }
-.book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; max-width: 1240px; }
+.book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
 .av-panel { position: sticky; top: 92px; }
 .av-panel h2 { margin-bottom: 4px; }
 @media (max-width: 980px) {
@@ -426,13 +432,16 @@ dialog::backdrop { background: rgb(43 36 64 / .5); }
 @keyframes promo-pulse { 50% { outline-color: var(--magenta, #d6339a); } }
 @media (prefers-reduced-motion: reduce) { .promo.focus { animation: none; } }
 
-/* ===== site background (version C, chosen by the client): pastel rainbow with colourful doodle icons ===== */
-body {
+/* ===== site background (version C, chosen by the client): pastel rainbow with colourful doodle icons.
+   The background stays fixed and the page content scrolls over it (a fixed layer – also works on iPhone,
+   where background-attachment: fixed is not supported). ===== */
+body { background: transparent; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-color: #fff6e0;
   background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22520%22 height=%22520%22 fill=%22none%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg opacity=%22.62%22%3E%3Cg transform=%22translate(60 70) rotate(-8)%22 stroke=%22%23d6339a%22%3E%3Cellipse cx=%220%22 cy=%22-8%22 rx=%2215%22 ry=%2219%22/%3E%3Cpath d=%22M0 11l-3 5h6zM0 16c-4 9 5 14 0 24%22/%3E%3C/g%3E%3Cg transform=%22translate(200 60) rotate(4)%22 stroke=%22%23c9a227%22%3E%3Cpath d=%22M-20 10l-4-24 13 11 11-17 11 17 13-11-4 24z%22/%3E%3Cpath d=%22M-20 16h40%22/%3E%3C/g%3E%3Cg transform=%22translate(350 90) rotate(12)%22 stroke=%22%23f08a3e%22%3E%3Cpath d=%22M0-19l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z%22/%3E%3C/g%3E%3Cg transform=%22translate(470 60) rotate(-20)%22 stroke=%22%2322a35a%22%3E%3Crect x=%22-14%22 y=%22-9%22 width=%2228%22 height=%2218%22 rx=%229%22/%3E%3Cpath d=%22M-14 0l-12-8v16zM14 0l12-8v16zM-4-9l-4 18M4-9l-4 18%22/%3E%3C/g%3E%3Cg transform=%22translate(120 200) rotate(0)%22 stroke=%22%234a63b5%22%3E%3Ccircle r=%2215%22/%3E%3Cpath d=%22M0-15c7 7 7 23 0 30M-15 0h30%22/%3E%3C/g%3E%3Cg transform=%22translate(270 200) rotate(10)%22 stroke=%22%23e03a3a%22%3E%3Ccircle cx=%220%22 cy=%22-8%22 r=%2213%22/%3E%3Cpath d=%22M0-8m-6 0a6 6 0 1 0 6-6M0 5v26%22/%3E%3C/g%3E%3Cg transform=%22translate(420 210) rotate(-10)%22 stroke=%22%238e44ad%22%3E%3Cpath d=%22M0 14C-22 0-16-18-5-15c3 1 5 4 5 6 0-2 2-5 5-6 11-3 17 15-5 29z%22/%3E%3C/g%3E%3Cg transform=%22translate(50 340) rotate(6)%22 stroke=%22%2317a2b8%22%3E%3Crect x=%22-15%22 y=%22-6%22 width=%2230%22 height=%2222%22 rx=%223%22/%3E%3Cpath d=%22M-17-12h34v6h-34zM0-12v28M0-12c-4-9-14-8-11-1 2 3 11 1 11 1M0-12c4-9 14-8 11-1-2 3-11 1-11 1%22/%3E%3C/g%3E%3Cg transform=%22translate(190 330) rotate(0)%22 stroke=%22%237cc04a%22%3E%3Cpath d=%22M-22 10a22 22 0 0 1 44 0M-15 10a15 15 0 0 1 30 0M-8 10a8 8 0 0 1 16 0%22/%3E%3C/g%3E%3Cg transform=%22translate(340 350) rotate(-6)%22 stroke=%22%23ff5fae%22%3E%3Crect x=%22-16%22 y=%22-2%22 width=%2232%22 height=%2218%22 rx=%223%22/%3E%3Cpath d=%22M-16 6c4 4 8-4 11 0s7-4 10 0 7-4 11 0M-8-2v-8M0-2v-10M8-2v-8%22/%3E%3C/g%3E%3Cg transform=%22translate(470 330) rotate(14)%22 stroke=%22%23e8a400%22%3E%3Cpath d=%22M0-20l14 14-14 22-14-22z%22/%3E%3Cpath d=%22M0-20v36M-14-6h28M0 16c-6 6 4 10-2 18%22/%3E%3C/g%3E%3Cg transform=%22translate(110 460) rotate(-12)%22 stroke=%22%23a9541e%22%3E%3Cpath d=%22M-6 12V-14l18-5v24%22/%3E%3Ccircle cx=%22-11%22 cy=%2212%22 r=%225%22/%3E%3Ccircle cx=%227%22 cy=%225%22 r=%225%22/%3E%3C/g%3E%3Cg transform=%22translate(260 470) rotate(-18)%22 stroke=%22%234a63b5%22%3E%3Cpath d=%22M0-19l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z%22/%3E%3C/g%3E%3Cg transform=%22translate(400 460) rotate(10)%22 stroke=%22%23d6339a%22%3E%3Cellipse cx=%220%22 cy=%22-8%22 rx=%2215%22 ry=%2219%22/%3E%3Cpath d=%22M0 11l-3 5h6zM0 16c-4 9 5 14 0 24%22/%3E%3C/g%3E%3Cg transform=%22translate(500 470) rotate(-8)%22 stroke=%22%2322a35a%22%3E%3Cpath d=%22M-20 10l-4-24 13 11 11-17 11 17 13-11-4 24z%22/%3E%3Cpath d=%22M-20 16h40%22/%3E%3C/g%3E%3Ccircle cx=%22160%22 cy=%22130%22 r=%223.2%22 fill=%22%23f2cf4a%22 stroke=%22none%22/%3E%3Ccircle cx=%22330%22 cy=%22140%22 r=%223.2%22 fill=%22%234a63b5%22 stroke=%22none%22/%3E%3Ccircle cx=%2230%22 cy=%22260%22 r=%223.2%22 fill=%22%23d6339a%22 stroke=%22none%22/%3E%3Ccircle cx=%22500%22 cy=%22260%22 r=%223.2%22 fill=%22%2322a35a%22 stroke=%22none%22/%3E%3Ccircle cx=%22250%22 cy=%22280%22 r=%223.2%22 fill=%22%23f08a3e%22 stroke=%22none%22/%3E%3Ccircle cx=%22420%22 cy=%22410%22 r=%223.2%22 fill=%22%23e03a3a%22 stroke=%22none%22/%3E%3Ccircle cx=%2230%22 cy=%22420%22 r=%223.2%22 fill=%22%238e44ad%22 stroke=%22none%22/%3E%3Ccircle cx=%22330%22 cy=%22510%22 r=%223.2%22 fill=%22%2317a2b8%22 stroke=%22none%22/%3E%3C/g%3E%3C/svg%3E"),
     linear-gradient(160deg, #ffd9ec 0%, #fff1c4 30%, #d6f5e2 62%, #dbe4ff 100%);
   background-size: 520px 520px, 100% 100%;
-  background-attachment: scroll, fixed;
 }
 html { background: #fff6e0; }
 .page-hero::after { display: none; }
