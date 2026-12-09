@@ -568,3 +568,5 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .pc-cancel h3 { font-size: 1rem; margin: 0 0 8px; }
 .pc-cancel ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .pc-cancel li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--cream); border-radius: 12px; padding: 6px 10px; }
+#result { scroll-margin-top: 12px; }
+.dup-warn { margin-bottom: 12px; border: 2px solid #e0b100; font-size: 1.02rem; line-height: 1.6; }

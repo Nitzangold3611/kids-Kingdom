@@ -81,9 +81,15 @@ async function home() {
     const err = $('#n-err');
     const r = await api('register/new', { method: 'POST', body: JSON.stringify({ name: $('#n-name').value, phone: $('#n-phone').value, typeId: $('#n-type').value }) });
     if (!r.ok) {
+      if (r.data.card) {
+        // the customer already has an active card: no new card was opened – say so clearly, above the existing card
+        err.hidden = true;
+        $('#new-box').open = false;
+        navigator.vibrate?.([80, 60, 80]);
+        return showResult(r.data.card, null, false, r.data.error);
+      }
       err.hidden = false;
       err.textContent = r.data.error || 'שגיאה';
-      if (r.data.card) showResult(r.data.card); // the customer already has an active card – show it
       return;
     }
     err.hidden = true;
@@ -125,7 +131,7 @@ async function searchList(q) {
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function showResult(card, error, justOpened = false) {
+function showResult(card, error, justOpened = false, warning = '') {
   const box = $('#result');
   box.onclick = null;
   if (!card) {
@@ -135,7 +141,7 @@ function showResult(card, error, justOpened = false) {
   const link = `${location.origin}/k/${card.token}`;
   const msg = `היי ${card.name}, זו הכרטיסייה הדיגיטלית שלך בממלכת הילדים 👑\n${link}\nשמרו את הקישור – ומציגים את הקוד בכל כניסה.`;
   const wa = `https://wa.me/972${card.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`;
-  box.innerHTML = `${justOpened ? `<p class="ok-box">✓ נפתחה כרטיסייה חדשה #${esc(card.short)} – שלחו ללקוח את הקישור החדש בוואטסאפ</p>` : ''}<section class="panel ${card.finished ? 'pc-done-panel' : ''}" style="text-align:center">${entriesHTML(card, cardStyle)}
+  box.innerHTML = `${warning ? `<div class="alert warn dup-warn" role="alert"><strong>⚠️ לא נפתחה כרטיסייה חדשה</strong><br>${esc(warning)}<br>זו הכרטיסייה הקיימת של הלקוח:</div>` : ''}${justOpened ? `<p class="ok-box">✓ נפתחה כרטיסייה חדשה #${esc(card.short)} – שלחו ללקוח את הקישור החדש בוואטסאפ</p>` : ''}<section class="panel ${card.finished ? 'pc-done-panel' : ''}" style="text-align:center">${entriesHTML(card, cardStyle)}
       <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:0">
         <a class="btn ${justOpened ? 'btn-wa' : 'btn-ghost'} btn-sm" href="${wa}" target="_blank" rel="noopener">שליחת הקישור ללקוח בוואטסאפ</a>
         <a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank" rel="noopener">פתיחת הכרטיסייה</a></p></section>
