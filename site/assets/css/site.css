@@ -250,7 +250,7 @@ img { max-width: 100%; height: auto; display: block; }
 .sec-title { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 18px; }
 .sec-title h2 { margin-bottom: 0; }
 .sec-title a { font-weight: 700; color: var(--magenta); text-decoration: none; }
-.promo-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 400px)); justify-content: center; }
+.promo-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(min(334px, 100%), 460px)); justify-content: center; }
 .promo { --c: var(--magenta); display: flex; flex-direction: column; background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border-top: 8px solid var(--c); }
 .promo.c-sky { --c: var(--sky); } .promo.c-grass { --c: var(--grass); } .promo.c-cherry { --c: var(--cherry); } .promo.c-sun { --c: var(--sun); } .promo.c-tangerine { --c: var(--tangerine); }
 .promo .media { aspect-ratio: 16/10; }
@@ -570,3 +570,7 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .pc-cancel li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--cream); border-radius: 12px; padding: 6px 10px; }
 #result { scroll-margin-top: 12px; }
 .dup-warn { margin-bottom: 12px; border: 2px solid #e0b100; font-size: 1.02rem; line-height: 1.6; }
+/* promotion card: price and the details button on one line */
+.promo-buy { margin-top: auto; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.promo-buy .promo-cta { margin: 0; padding: 0; }
+.promo-buy .promo-price { margin: 0; align-self: center; font-size: 1.35rem; }

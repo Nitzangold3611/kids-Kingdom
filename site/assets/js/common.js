@@ -327,7 +327,7 @@ export const promoUrl = (p) => `${location.origin}${url(`/promos/${encodeURIComp
 /** Share buttons for one promotion: native share sheet (phones), WhatsApp, Facebook, Telegram, X, copy link. */
 export function shareBar(p) {
   const url = promoUrl(p);
-  const text = `${tc(p, 'title')}${p.priceText ? ` – ${tc(p, 'priceText')}` : ''}`;
+  const text = `${tc(p, 'title')}${p.priceText ? ` – ${priceFmt(tc(p, 'priceText'))}` : ''}`;
   const u = encodeURIComponent(url), t = encodeURIComponent(text);
   const a = (cls, href, icon, label) => `<a class="sh ${cls}" href="${href}" target="_blank" rel="noopener" aria-label="שיתוף ב${label}" title="${label}">${icon}</a>`;
   return `<div class="share" data-share-url="${esc(url)}" data-share-text="${esc(text)}">
@@ -356,6 +356,11 @@ export function bindShare(root = document) {
     }
   });
 }
+/** "750" → "750 ₪"; a text that already has a currency (or words) stays as written. */
+export const priceFmt = (v) => {
+  const x = String(v ?? '').trim();
+  return /^\d[\d,.]*$/.test(x) ? `${x} ₪` : x;
+};
 export function promoCard(p, s) {
   return `<article class="promo c-${esc(p.color || 'magenta')}" id="promo-${esc(p.slug || p.id)}">
     ${p.image ? `<div class="media">${imgTag(p.image, p.title, p.color, '(max-width: 600px) 92vw, 520px')}</div>` : `<div class="promo-deco" aria-hidden="true">${ICONS.gift}</div>`}
@@ -363,8 +368,7 @@ export function promoCard(p, s) {
       ${promoWhen(p) ? `<span class="kicker">${esc(promoWhen(p))}</span>` : ''}
       <h3>${esc(p.title)}</h3>
       ${p.text ? `<p>${esc(p.text)}</p>` : ''}
-      ${p.priceText ? `<span class="promo-price">${esc(p.priceText)}</span>` : ''}
-      <div class="promo-cta">${promoCta(p, s)}</div>
+      <div class="promo-buy">${p.priceText ? `<span class="promo-price">${esc(priceFmt(p.priceText))}</span>` : ''}<div class="promo-cta">${promoCta(p, s)}</div></div>
       ${shareBar(p)}
     </div></article>`;
 }
@@ -388,7 +392,7 @@ function promoPopup(c) {
         <span class="pp-kicker">🎉 מבצע${promoWhen(p) ? ` · ${esc(promoWhen(p))}` : ''}</span>
         <h2 id="pp-title">${esc(p.title)}</h2>
         ${p.text ? `<p>${esc(p.text)}</p>` : ''}
-        ${p.priceText ? `<p class="promo-price">${esc(p.priceText)}</p>` : ''}
+        ${p.priceText ? `<p class="promo-price">${esc(priceFmt(p.priceText))}</p>` : ''}
         <div class="pp-actions">${promoCta(p, c.settings)}<a class="btn btn-ghost" href="/promos">לכל המבצעים</a></div>
       </div>`;
     document.body.append(d);

@@ -22,7 +22,7 @@ export default async (req, context) => {
   const tr = (k) => (lang !== 'he' && p[`${k}_${lang}`]) || dict[String(p[k] || '').trim()] || p[k];
   const site = dict[c.settings?.name || 'ממלכת הילדים'] || c.settings?.name || 'ממלכת הילדים';
   const title = `${clip(tr('seoTitle') || tr('title'), 70)} | ${site}`;
-  const desc = clip(tr('seoDescription') || [tr('text'), tr('priceText')].filter(Boolean).join(' – ') || tr('title'), 170);
+  const desc = clip(tr('seoDescription') || [tr('text'), /^\d[\d,.]*$/.test(String(tr('priceText') || '').trim()) ? `${String(tr('priceText')).trim()} ₪` : tr('priceText')].filter(Boolean).join(' – ') || tr('title'), 170);
   const imgSrc = p.ogImage || p.image;
   const image = imgSrc
     ? (imgSrc.startsWith('/img/') ? `${url.origin}/.netlify/images?url=${encodeURIComponent(imgSrc)}&w=1200&h=630&fit=cover&fm=jpg&q=80` : new URL(imgSrc, url).href)
