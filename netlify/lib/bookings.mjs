@@ -24,10 +24,19 @@ export function eventRules(content) {
 export async function getBlocks() {
   return (await dataStore().get('calendar/blocks', { type: 'json' })) || [];
 }
-export async function setBlock(date, blocked, reason = '') {
-  if (!DATE.test(date)) throw new Error('תאריך לא תקין');
-  const list = (await getBlocks()).filter((b) => b.date !== date);
-  if (blocked) list.push({ date, reason: String(reason).slice(0, 120) });
+/** Lock / unlock one date, or every date from `date` to `to` (up to 92 days). */
+export async function setBlock(date, blocked, reason = '', to = '') {
+  if (!DATE.test(date) || (to && !DATE.test(to))) throw new Error('תאריך לא תקין');
+  if (to && to < date) throw new Error('תאריך הסיום לפני תאריך ההתחלה');
+  const dates = [date];
+  for (let d = new Date(date + 'T12:00:00Z'); to && dates.at(-1) < to; ) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    dates.push(d.toISOString().slice(0, 10));
+    if (dates.length > 92) throw new Error('אפשר לנעול עד 92 ימים בבת אחת');
+  }
+  const set = new Set(dates);
+  const list = (await getBlocks()).filter((b) => !set.has(b.date));
+  if (blocked) for (const d of dates) list.push({ date: d, reason: String(reason).slice(0, 120) });
   list.sort((a, b) => (a.date < b.date ? -1 : 1));
   await dataStore().setJSON('calendar/blocks', list);
   return list;

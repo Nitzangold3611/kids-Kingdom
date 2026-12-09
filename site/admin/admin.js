@@ -1131,11 +1131,14 @@ async function viewCalendar(v, keepData = false) {
         <strong style="min-width:120px;text-align:center;align-self:center">${HE_MONTHS[m - 1]} ${y}</strong>
         <button class="btn btn-ghost btn-sm" type="button" data-mon="1" aria-label="חודש הבא">←</button>
         <button class="btn btn-ghost btn-sm" type="button" data-mon="0">היום</button>
+        <button class="btn btn-sm" type="button" data-lockpanel aria-expanded="${!!CAL.lockOpen}">🔒 נעילת תאריך</button>
         <button class="btn btn-grass btn-sm" type="button" data-new="${CAL.sel || today}">+ אירוע</button></div></div>
+    <div id="lock-panel"></div>
     <p class="muted" style="margin-top:0">${mList.length} אירועים החודש · <span class="lg" style="--c:var(--grass)">מאושר</span> <span class="lg" style="--c:var(--sun)">ממתין</span> <span class="lg" style="--c:#bbb">בוטל</span> · 🔒 נעול להזמנות · "מלא" = הגיע למקסימום האירועים ביום (הגדרות ← אירועים)</p>
     <div class="cal-grid" role="grid">${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((x) => `<div class="cal-h">${x}׳</div>`).join('')}${cells.join('')}</div>
     <div id="day"></div>`;
   v.querySelector('.view-head').onclick = async (e) => {
+    if (e.target.closest('[data-lockpanel]')) { CAL.lockOpen = !CAL.lockOpen; return viewCalendar(v, true); }
     const b = e.target.closest('[data-mon],[data-new]');
     if (!b) return;
     if (b.dataset.new) return openBooking(v, null, b.dataset.new);
@@ -1157,6 +1160,48 @@ async function viewCalendar(v, keepData = false) {
     viewCalendar(v, true);
   };
   if (CAL.sel) dayPanel(v);
+  if (CAL.lockOpen) lockPanel(v);
+}
+
+/** Lock a date (or a range) for bookings, and the list of upcoming locked dates. */
+async function lockPanel(v) {
+  const box = $('#lock-panel');
+  const today = todayISO();
+  const from = CAL.sel && CAL.sel >= today ? CAL.sel : today;
+  box.innerHTML = `<section class="panel lock-panel"><h2>🔒 נעילת תאריך להזמנות</h2>
+    <p class="muted" style="margin-top:0">בתאריך נעול אי אפשר לבקש אירוע באתר (אירועים שכבר קיימים נשארים). לטווח – ממלאים גם ״עד תאריך״.</p>
+    <div class="row-form">
+      <label class="f-field"><span>תאריך</span><input type="date" id="lk-from" min="${today}" value="${from}"></label>
+      <label class="f-field"><span>עד תאריך (רשות)</span><input type="date" id="lk-to" min="${today}"></label>
+      <label class="f-field wide"><span>סיבה (רשות, לשימוש פנימי)</span><input id="lk-reason" maxlength="120" placeholder="למשל: אירוע פרטי / חג / שיפוץ"></label>
+    </div>
+    <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="lk-go">🔒 נעילה</button><button class="btn btn-ghost" type="button" id="lk-close">סגירה</button></p>
+    <h3>תאריכים נעולים מהיום והלאה</h3><div id="lk-list" class="muted">טוען…</div></section>`;
+  const post = (body) => api('calendar/block', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const refresh = async (msg) => { toast(msg); await loadCalendar(); viewCalendar(v, true); };
+  $('#lk-close').onclick = () => { CAL.lockOpen = false; viewCalendar(v, true); };
+  $('#lk-go').onclick = async () => {
+    const date = $('#lk-from').value;
+    const to = $('#lk-to').value;
+    if (!date) return toast('בחרו תאריך');
+    if (to && to < date) return toast('״עד תאריך״ לפני התאריך הראשון');
+    const r = await post({ date, to: to && to !== date ? to : '', blocked: true, reason: $('#lk-reason').value });
+    if (!r.ok) return toast(r.data.error || 'שגיאה');
+    refresh(to && to !== date ? `נעול מ-${dateIL(date)} עד ${dateIL(to)} ✓` : `${dateIL(date)} ננעל ✓`);
+  };
+  const r = await api('calendar/blocks');
+  const list = r.data.blocks || [];
+  if (!$('#lk-list')) return;
+  $('#lk-list').innerHTML = list.length
+    ? `<ul class="lock-list">${list.map((b) => `<li><span><strong>${DAYS[new Date(b.date + 'T12:00:00Z').getUTCDay()]}, ${dateIL(b.date)}</strong>${b.reason ? ` – ${esc(b.reason)}` : ''}</span><button class="btn btn-ghost btn-sm" type="button" data-unlk="${b.date}">ביטול הנעילה</button></li>`).join('')}</ul>`
+    : 'אין תאריכים נעולים.';
+  $('#lk-list').onclick = async (e) => {
+    const u = e.target.closest('[data-unlk]');
+    if (!u) return;
+    const res = await post({ date: u.dataset.unlk, blocked: false });
+    if (!res.ok) return toast(res.data.error || 'שגיאה');
+    refresh(`הנעילה של ${dateIL(u.dataset.unlk)} בוטלה ✓`);
+  };
 }
 
 function bookingCard(b) {

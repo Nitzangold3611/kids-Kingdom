@@ -138,10 +138,14 @@ export default async (req, context) => {
     const [bookings, blocks, avail] = await Promise.all([listBookings(from, to), getBlocks(), availability(content, from, to)]);
     return json({ bookings, blocks: blocks.filter((b) => b.date >= from && b.date <= to), days: avail.days, status: BOOKING_STATUS });
   }
+  if (route === 'calendar/blocks' && method === 'GET') {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+    return json({ blocks: (await getBlocks()).filter((b) => b.date >= today) });
+  }
   if (route === 'calendar/block' && method === 'POST') {
     const b = await req.json().catch(() => ({}));
     try {
-      return json({ blocks: await setBlock(String(b.date || ''), !!b.blocked, b.reason) });
+      return json({ blocks: await setBlock(String(b.date || ''), !!b.blocked, b.reason, String(b.to || '')) });
     } catch (e) {
       return json({ error: e.message }, 400);
     }

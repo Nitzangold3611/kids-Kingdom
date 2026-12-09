@@ -185,3 +185,6 @@ body.tr-on .hours-edit input[type=time], body.tr-on .hours-edit input[type=check
 .lang-badge { display: inline-block; background: #e8eefc; color: #2f4aa0; border-radius: 6px; padding: 0 6px; font-size: .75rem; font-weight: 700; vertical-align: middle; }
 .login .link-btn { color: #a51f72; justify-self: center; font-weight: 600; }
 .login details summary { cursor: pointer; }
+.lock-panel { margin-bottom: 18px; }
+.lock-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; color: var(--ink); }
+.lock-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff3f3; border-radius: 12px; padding: 8px 12px; }
