@@ -2,7 +2,7 @@
 import { loadContent, publicContent, setEnvFromContext } from '../lib/store.mjs';
 
 const SITE = 'https://kids-kingdom.co.il';
-const PAGES = ['/', '/events', '/afterschool', '/cafeteria', '/promos', '/punch-card', '/club', '/about', '/contact', '/accessibility', '/terms'];
+const PAGES = ['/', '/events', '/afterschool', '/cafeteria', '/promos', '/punch-card', '/club', '/about', '/contact', '/accessibility', '/terms', '/privacy'];
 
 export default async (req, context) => {
   setEnvFromContext(context);

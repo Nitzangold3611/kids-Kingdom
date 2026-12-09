@@ -28,7 +28,7 @@ export function renderForm(root, o) {
     <div class="f-field" id="${id('extras')}" hidden><span>תוספות שמעניינות אותנו</span><div class="extras"></div></div>` : ''}
     ${o.eventTypes || o.childAge ? `<label class="f-field"><span>גיל הילד/ה</span><input name="childAge" maxlength="20"></label>` : ''}
     <label class="f-field"><span>הודעה</span><textarea name="message" rows="4" maxlength="3000"></textarea></label>
-    <label class="check"><input type="checkbox" name="consent"><span>קראתי ואני מסכים/ה ל<a href="/terms">מדיניות הפרטיות</a>. הפרטים ישמשו לחזרה אליי בלבד.</span></label>
+    <label class="check"><input type="checkbox" name="consent"><span>קראתי ואני מסכים/ה ל<a href="/privacy">מדיניות הפרטיות</a>. הפרטים ישמשו לחזרה אליי בלבד.</span></label>
     <div><button class="btn" type="submit" style="font-size:1.1rem">${esc(o.submitLabel || 'שליחה')}</button></div>
   </form>`;
   const form = $('form', root);

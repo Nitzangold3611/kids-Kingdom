@@ -1,0 +1,20 @@
+{
+  "_note": "Details for the legal pages. A value of null shows a highlighted [להשלים: ...] placeholder. name/address/phone/email on the site come live from the admin settings; these values are only for the PDFs.",
+  "updated": "דצמבר 2026",
+  "scan_date": "9.12.2026",
+  "domain": "kids-kingdom.co.il",
+  "name": "ממלכת הילדים",
+  "address": null,
+  "phone": null,
+  "email": null,
+  "legal_name": null,
+  "legal_id": null,
+  "jurisdiction": null,
+  "event_policy": null,
+  "card_policy": null,
+  "physical": null,
+  "coordinator_name": null,
+  "coordinator_phone": null,
+  "coordinator_email": null,
+  "audit_note": "לא בוצע סקר נגישות של מורשה נגישות."
+}

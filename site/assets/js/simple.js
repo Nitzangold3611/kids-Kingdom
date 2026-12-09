@@ -2,4 +2,4 @@
 import { initLayout, $$ } from './common.js';
 
 const c = await initLayout();
-if (c) $$('[data-s]').forEach((el) => { el.textContent = c.settings[el.dataset.s] || ''; });
+if (c) $$('[data-s]').forEach((el) => { el.textContent = c.settings[el.dataset.s] || el.textContent; });

@@ -171,7 +171,7 @@ export function mapBlock(s, height = 220) {
   if (!s.address) return '';
   return `<div class="map-box" style="height:${height}px">
       <iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.address)}&z=16&hl=iw&output=embed" title="מפה: ${esc(s.address)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" tabindex="-1" aria-hidden="true"></iframe>
-      <button type="button" class="map-open" data-nav aria-label="ניווט אל ${esc(s.address)} – בחירת אפליקציית ניווט"><span class="map-cta">${ICONS.nav}ניווט אלינו</span></button>
+      <button type="button" class="map-open" data-nav aria-label="ניווט אלינו – ${esc(s.address)}, בחירת אפליקציית ניווט"><span class="map-cta">${ICONS.nav}ניווט אלינו</span></button>
     </div>`;
 }
 
@@ -258,7 +258,8 @@ function footer(c) {
           ${NAV.slice(1).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}
           ${c.club?.enabled !== false ? '<li><a href="/club">מועדון לקוחות</a></li>' : ''}
           <li><a href="/accessibility">הצהרת נגישות</a></li>
-          <li><a href="/terms">תקנון ופרטיות</a></li>
+          <li><a href="/terms">תקנון</a></li>
+          <li><a href="/privacy">מדיניות פרטיות</a></li>
         </ul>
       </div>
     </div>

@@ -41,7 +41,7 @@ export function availabilityCalendar(root, onPick) {
       <div class="av-grid">
         ${['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'].map((d) => `<span class="av-dh" aria-hidden="true">${d}׳</span>`).join('')}
         ${'<span></span>'.repeat(first)}
-        ${Object.entries(data.days).map(([d, st]) => `<button type="button" class="av-day ${st}" data-date="${d}" ${st === 'past' ? 'disabled' : ''} aria-label="${Number(d.slice(8))} ב${MONTHS[m - 1]} – ${LABEL[st]}"><span class="n">${Number(d.slice(8))}</span>${st === 'past' ? '' : `<small>${{ open: 'פנוי', full: 'מלא', closed: 'סגור' }[st]}</small>`}</button>`).join('')}
+        ${Object.entries(data.days).map(([d, st]) => `<button type="button" class="av-day ${st}" data-date="${d}" ${st === 'past' ? 'disabled' : ''} ><span class="n">${Number(d.slice(8))}</span><span class="sr-only"> ב${MONTHS[m - 1]} – </span>${st === 'past' ? `<span class="sr-only">${LABEL[st]}</span>` : `<small>${{ open: 'פנוי', full: 'מלא', closed: 'סגור' }[st]}</small>`}</button>`).join('')}
       </div>
       <div class="av-legend"><span class="open">פנוי</span><span class="full">מלא</span><span class="closed">סגור להזמנות</span></div>
       <p class="av-msg" role="status" aria-live="polite"></p>`;

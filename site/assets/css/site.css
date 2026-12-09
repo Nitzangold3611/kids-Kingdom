@@ -3,16 +3,16 @@
   --ink: #2b2440;
   --cream: #fff9ee;
   --royal: #0e6b3f;
-  --magenta: #d6339a;
-  --grass: #22a35a;
+  --magenta: #c02585;
+  --grass: #1a7f45;
   --lime: #7cc04a;
   --sun: #f2cf4a;
-  --cherry: #e03a3a;
+  --cherry: #cc2e2e;
   --gold: #c9a227;
   --sky: #4a63b5;
-  --tangerine: #f08a3e;
+  --tangerine: #ad540d;
   --cocoa: #a9541e;
-  --wa: #25d366;
+  --wa: #0f7f44;
   --muted: #6b6480;
   --line: #ece3d3;
   --radius: 28px;
@@ -72,7 +72,7 @@ img { max-width: 100%; height: auto; display: block; }
 .main-nav a { text-decoration: none; font: 700 1.05rem var(--display); padding: 8px 14px; border-radius: 999px; }
 .main-nav a:nth-child(7n+1) { color: var(--royal); } .main-nav a:nth-child(7n+2) { color: var(--magenta); } .main-nav a:nth-child(7n+3) { color: var(--cherry); }
 .main-nav a:nth-child(7n+4) { color: var(--tangerine); } .main-nav a:nth-child(7n+5) { color: var(--sky); } .main-nav a:nth-child(7n+6) { color: var(--grass); } .main-nav a:nth-child(7n+7) { color: var(--cocoa); }
-.main-nav a:hover, .main-nav a[aria-current="page"] { background: var(--cream); }
+.main-nav a:hover, .main-nav a[aria-current="page"] { background: #fff; }
 .main-nav a[aria-current="page"] { box-shadow: inset 0 0 0 2px currentColor; }
 /* desktop: logo at the start, menu in the middle of the bar */
 @media (min-width: 981px) {
@@ -124,7 +124,7 @@ img { max-width: 100%; height: auto; display: block; }
 .service .ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: rgb(255 255 255 / .25); margin-bottom: 14px; }
 .service .ic svg { width: 30px; height: 30px; }
 .service h3 { margin: 0 0 4px; font-size: 1.45rem; }
-.service p { margin: 0 0 12px; opacity: .92; }
+.service p { margin: 0 0 12px; }
 .service .more { font-weight: 700; }
 .why { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); background: #fff; border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
 .why div { display: flex; gap: 14px; align-items: center; justify-content: center; }
@@ -226,7 +226,7 @@ img { max-width: 100%; height: auto; display: block; }
   .av-panel h2, .av-panel > p { padding: 0 8px; }
 }
 .av-day { min-height: 64px; border: 0; border-radius: 14px; font: 700 1.15rem var(--font); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; }
-.av-day small { font-size: .72rem; font-weight: 600; opacity: .85; text-decoration: none; display: inline-block; }
+.av-day small { font-size: .72rem; font-weight: 600; text-decoration: none; display: inline-block; }
 @media (min-width: 981px) { .av-day { min-height: 74px; font-size: 1.25rem; } .av-day small { font-size: .8rem; } }
 .av-day.open { background: rgb(34 163 90 / .16); color: var(--royal); }
 .av-day.open:hover, .av-day.sel { background: var(--grass); color: #fff; }
@@ -424,14 +424,14 @@ dialog::backdrop { background: rgb(43 36 64 / .5); }
 .share .sh { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; color: #fff; cursor: pointer; transition: transform .15s; text-decoration: none; }
 .share .sh:hover, .share .sh:focus-visible { transform: translateY(-2px) scale(1.06); }
 .share .sh svg { width: 19px; height: 19px; }
-.share .sh-native { background: var(--magenta, #d6339a); }
-.share .sh-wa { background: #25d366; } .share .sh-fb { background: #1877f2; } .share .sh-tg { background: #29a9eb; } .share .sh-x { background: #111; }
+.share .sh-native { background: var(--magenta, #c02585); }
+.share .sh-wa { background: #0f7f44; } .share .sh-fb { background: #1877f2; } .share .sh-tg { background: #29a9eb; } .share .sh-x { background: #111; }
 .share .sh-copy { background: #fff; color: var(--ink, #2a2440); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
 .share .sh-copy.done { background: #2e7d32; color: #fff; box-shadow: none; }
 .share .sh-copy.done::after { content: 'הועתק!'; position: absolute; transform: translateY(-34px); background: #2e7d32; color: #fff; font-size: .75rem; padding: 2px 8px; border-radius: 8px; white-space: nowrap; }
 .share .sh-copy { position: relative; }
 .promo.focus { outline: 4px solid var(--sun, #f6c343); outline-offset: 4px; animation: promo-pulse 1.4s ease 2; }
-@keyframes promo-pulse { 50% { outline-color: var(--magenta, #d6339a); } }
+@keyframes promo-pulse { 50% { outline-color: var(--magenta, #c02585); } }
 @media (prefers-reduced-motion: reduce) { .promo.focus { animation: none; } }
 
 /* ===== site background (version C, chosen by the client): pastel rainbow with colourful doodle icons.
@@ -535,3 +535,15 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .hl-text { display: inline-block; font-size: 1.25rem; font-weight: 700; color: #231d38; background: rgb(255 255 255 / .82); border-radius: 14px; padding: 6px 16px; margin-bottom: 16px; box-shadow: 0 4px 14px rgb(43 36 64 / .08); }
 .hero .lead { font-size: 1.4rem; font-weight: 700; color: #231d38; max-width: 560px; background: rgb(255 255 255 / .82); border-radius: 14px; padding: 8px 16px; box-shadow: 0 4px 14px rgb(43 36 64 / .08); width: fit-content; }
 .hero .entry { font-size: 1.15rem; font-weight: 800; background: rgb(255 255 255 / .82); border-radius: 12px; padding: 6px 14px; width: fit-content; }
+
+/* legal pages (privacy, terms, accessibility) – readable text on a light panel */
+.legal { background: rgb(255 255 255 / .92); border-radius: var(--radius); padding: clamp(20px, 3vw, 40px); box-shadow: var(--shadow); max-width: 980px; font-size: 1.05rem; }
+.legal h2 { font-size: 1.35rem; margin: 26px 0 8px; color: var(--magenta); }
+.legal h2:first-child { margin-top: 0; }
+.legal table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: .95rem; }
+.legal th, .legal td { border: 1px solid var(--line); padding: 8px 10px; text-align: start; vertical-align: top; }
+.legal th { background: #fbe8f3; }
+.legal mark.todo, .legal [data-s] { border-radius: 4px; }
+.legal mark.todo { background: #fff1a8; color: #6b4e00; padding: 0 4px; }
+.legal-draft { font-size: .9rem; margin-top: 20px; }
+@media (max-width: 640px) { .legal table, .legal thead, .legal tbody, .legal tr, .legal th, .legal td { display: block; } .legal thead { display: none; } .legal td { border: 0; padding: 2px 0; } .legal tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; } .legal td:first-child { font-weight: 700; } }
