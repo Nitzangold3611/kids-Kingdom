@@ -86,26 +86,111 @@ async function api(path, opts = {}) {
   return { ok: res.ok, status: res.status, data };
 }
 
-// ---------- login ----------
-function renderLogin(msg = '') {
-  app.innerHTML = `<main class="login"><form id="login-form" class="panel">
-      <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267">
+// ---------- login: Netlify Identity (each manager is invited by e-mail and picks their own password) ----------
+const ID = '/.netlify/identity';
+async function idFetch(path, opts = {}) {
+  const res = await fetch(ID + path, opts).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : {};
+  return { ok: !!res?.ok, status: res?.status || 0, data };
+}
+const idError = (r) => {
+  const m = `${r.data.error_description || r.data.msg || r.data.error || ''}`;
+  if (!r.status) return 'אין חיבור – נסו שוב';
+  if (r.status === 404) return 'ניהול משתמשים (Identity) לא מופעל באתר הזה';
+  if (/invalid_grant|No user found|Invalid Password/i.test(m)) return 'מייל או סיסמה שגויים';
+  if (/not confirmed/i.test(m)) return 'החשבון עוד לא אושר – פתחו את ההזמנה מהמייל';
+  if (/expired|invalid.*token|not found/i.test(m)) return 'הקישור כבר לא בתוקף. בקשו הזמנה חדשה או ״שכחתי סיסמה״';
+  if (/password/i.test(m)) return 'הסיסמה לא תקינה – לפחות 8 תווים';
+  return m || 'שגיאה';
+};
+/** Identity access token → our session cookie. */
+async function finishLogin(accessToken) {
+  const r = await api('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identityToken: accessToken }) });
+  if (!r.ok) return renderLogin(r.data.error || 'שגיאה');
+  // logged out in the middle of work (session expired): keep the unsaved changes and finish the save
+  if (S.content && S.dirty) {
+    shell();
+    if (S.retrySave) { S.retrySave = false; save(); }
+    return;
+  }
+  start();
+}
+const loginShell = (inner) => `<main class="login"><form id="login-form" class="panel" novalidate>
+    <img src="/assets/img/logo.webp" alt="ממלכת הילדים" width="719" height="267">${inner}</form></main>`;
+const alertP = (msg, ok) => `<p class="${ok ? 'ok-box' : 'alert'}" role="${ok ? 'status' : 'alert'}" ${msg ? '' : 'hidden'}>${esc(msg)}</p>`;
+
+function renderLogin(msg = '', ok = false) {
+  app.innerHTML = loginShell(`
       <h1>כניסה למערכת הניהול</h1>
-      <label class="f-field"><span>סיסמה</span><input type="password" name="password" autocomplete="current-password" required autofocus></label>
-      <p class="alert" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p>
+      <label class="f-field"><span>מייל</span><input type="email" name="email" dir="ltr" autocomplete="username" required autofocus value="${esc(S.lastEmail || '')}"></label>
+      <label class="f-field"><span>סיסמה</span><input type="password" name="password" dir="ltr" autocomplete="current-password" required></label>
+      ${alertP(msg, ok)}
       <button class="btn" type="submit">כניסה</button>
-      <a href="/" class="muted center">חזרה לאתר</a></form></main>`;
-  $('#login-form').addEventListener('submit', async (e) => {
+      <button class="link-btn" type="button" id="forgot">שכחתי סיסמה</button>
+      <details class="muted"><summary>כניסה עם סיסמת מנהל (גיבוי)</summary>
+        <label class="f-field"><span>סיסמת מנהל</span><input type="password" id="master" autocomplete="off"></label>
+        <button class="btn btn-ghost btn-sm" type="button" id="master-go">כניסה</button></details>
+      <a href="/" class="muted center">חזרה לאתר</a>`);
+  const f = $('#login-form');
+  f.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const r = await api('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: e.target.password.value }) });
+    const email = f.email.value.trim();
+    if (!email || !f.password.value) return renderLogin('מלאו מייל וסיסמה');
+    S.lastEmail = email;
+    const b = f.querySelector('[type=submit]');
+    b.disabled = true;
+    b.textContent = 'נכנס…';
+    const r = await idFetch('/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'password', username: email, password: f.password.value }) });
+    if (!r.ok) return renderLogin(idError(r));
+    finishLogin(r.data.access_token);
+  });
+  $('#forgot').onclick = async () => {
+    const email = f.email.value.trim();
+    if (!email) return renderLogin('כתבו את המייל ואז לחצו ״שכחתי סיסמה״');
+    S.lastEmail = email;
+    const r = await idFetch('/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+    if (!r.ok && r.status !== 404 && r.status !== 422) return renderLogin(idError(r));
+    renderLogin('אם המייל רשום במערכת, נשלח אליו קישור לבחירת סיסמה חדשה.', true);
+  };
+  $('#master-go').onclick = async () => {
+    const r = await api('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#master').value }) });
     if (!r.ok) return renderLogin(r.data.error || 'שגיאה');
-    // logged out in the middle of work (session expired): keep the unsaved changes and finish the save
-    if (S.content && S.dirty) {
-      shell();
-      if (S.retrySave) { S.retrySave = false; save(); }
-      return;
+    S.content && S.dirty ? (shell(), S.retrySave && ((S.retrySave = false), save())) : start();
+  };
+}
+
+/** The link in the invitation / password-reset e-mail: #invite_token=… or #recovery_token=… */
+function renderSetPassword(kind, token) {
+  const invite = kind === 'invite';
+  app.innerHTML = loginShell(`
+      <h1>${invite ? 'ברוכים הבאים! בחירת סיסמה' : 'בחירת סיסמה חדשה'}</h1>
+      <p class="muted">${invite ? 'הוזמנת לנהל את אתר ממלכת הילדים. בחרו סיסמה – ובפעם הבאה נכנסים עם המייל והסיסמה.' : 'בחרו סיסמה חדשה לכניסה למערכת הניהול.'}</p>
+      <label class="f-field"><span>סיסמה (לפחות 8 תווים)</span><input type="password" name="p1" dir="ltr" autocomplete="new-password" minlength="8" required autofocus></label>
+      <label class="f-field"><span>הסיסמה שוב</span><input type="password" name="p2" dir="ltr" autocomplete="new-password" minlength="8" required></label>
+      <p class="alert" role="alert" hidden></p>
+      <button class="btn" type="submit">${invite ? 'שמירה וכניסה' : 'עדכון וכניסה'}</button>`);
+  const f = $('#login-form');
+  const err = (m) => { const a = $('.alert', f); a.textContent = m; a.hidden = false; f.querySelector('[type=submit]').disabled = false; };
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const p = f.p1.value;
+    if (p.length < 8) return err('הסיסמה קצרה מדי – לפחות 8 תווים');
+    if (p !== f.p2.value) return err('הסיסמאות לא זהות');
+    f.querySelector('[type=submit]').disabled = true;
+    let access;
+    if (invite) {
+      const r = await idFetch('/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, type: 'signup', password: p }) });
+      if (!r.ok) return err(idError(r));
+      access = r.data.access_token;
+    } else {
+      const r = await idFetch('/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, type: 'recovery' }) });
+      if (!r.ok) return err(idError(r));
+      access = r.data.access_token;
+      const u = await idFetch('/user', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${access}` }, body: JSON.stringify({ password: p }) });
+      if (!u.ok) return err(idError(u));
     }
-    start();
+    history.replaceState(null, '', location.pathname);
+    finishLogin(access);
   });
 }
 
@@ -115,6 +200,7 @@ async function start() {
   if (!me?.ok) return renderLogin();
   if (me.data.role !== 'admin') return renderLogin('הסיסמה הזו פותחת רק את מסך הקופה (/register)');
   S.env = me.data.env;
+  S.me = me.data.email || '';
   S.ai = !!me.data.ai;
   await Promise.all(['en', 'ru'].map(loadDict));
   const r = await api('content');
@@ -142,7 +228,7 @@ function shell() {
         <nav aria-label="מסכי ניהול"><ul>${VIEWS.map(([k, l, ic]) => `<li><a href="#${k}" data-view="${k}" ${S.view === k ? 'aria-current="page"' : ''}><span aria-hidden="true">${ic}</span>${l}</a></li>`).join('')}
           <li><a href="/register" target="_blank"><span aria-hidden="true">🧾</span>מסך קופה</a></li>
           <li><button type="button" id="logout"><span aria-hidden="true">🚪</span>יציאה</button></li></ul></nav>
-        <p class="adm-ver">גרסה <span dir="ltr">${VERSION}</span> · תוכן v${S.base}</p>
+        ${S.me ? `<p class="adm-ver" dir="ltr" title="מחובר/ת">${esc(S.me)}</p>` : ''}<p class="adm-ver">גרסה <span dir="ltr">${VERSION}</span> · תוכן v${S.base}</p>
       </aside>
       <main class="adm-main"><div id="langbar"></div><div id="view"></div></main>
     </div>
@@ -980,7 +1066,9 @@ async function viewClub(v) {
   draw();
 }
 
-start();
+const tok = location.hash.match(/^#(invite|recovery)_token=([^&]+)/);
+if (tok) renderSetPassword(tok[1], decodeURIComponent(tok[2]));
+else start();
 
 // ---------- event types + calendar rules ----------
 function viewEvents(v) {
