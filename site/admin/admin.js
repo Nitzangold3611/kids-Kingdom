@@ -870,7 +870,8 @@ async function viewCards(v) {
           <label class="f-field wide"><span>הערה לתיקון</span><input data-adjnote></label></div>
         <p style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn btn-sm" type="button" data-adj="${c.token}">שמירת תיקון</button>
           <a class="btn btn-ghost btn-sm" href="/k/${c.token}" target="_blank">פתיחת הכרטיסייה</a>
-          <button class="btn btn-ghost btn-sm" type="button" data-delcard="${c.token}">מחיקה (בקשת פרטיות)</button></p></div>` : ''}</li>`).join('')}</ul>` : '<p class="muted">אין כרטיסיות.</p>';
+          <button class="btn btn-ghost btn-sm" type="button" data-delcard="${c.token}">מחיקה (בקשת פרטיות)</button></p>
+        <div class="pc-cancel" style="text-align:start"><h3>ניקובים</h3>${c.uses?.length ? `<ul>${c.uses.map((u) => `<li><span>🎉 ${u.n === 1 ? 'כניסה אחת' : `${u.n} ילדים`} · ${new Date(u.at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', year: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>${c.renewedTo ? '' : `<button class="btn btn-ghost btn-sm" type="button" data-cancelpc="${c.token}" data-at="${esc(u.at)}">↩ ביטול ניקוב</button>`}</li>`).join('')}</ul>` : '<p class="muted">אין ניקובים.</p>'}</div></div>` : ''}</li>`).join('')}</ul>` : '<p class="muted">אין כרטיסיות.</p>';
   };
   $('#c-q').oninput = draw;
   $('#clist').onclick = async (e) => {
@@ -883,6 +884,15 @@ async function viewCards(v) {
       if (!r.ok) return toast(r.data.error || 'שגיאה');
       S.cards = S.cards.map((c) => (c.token === a.dataset.adj ? r.data.card : c));
       toast('נשמר ✓');
+      return draw();
+    }
+    const x = e.target.closest('[data-cancelpc]');
+    if (x) {
+      if (!confirm('לבטל את הניקוב? הכניסות יחזרו לכרטיסייה.')) return;
+      const r = await api(`cards/${x.dataset.cancelpc}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: x.dataset.at }) });
+      if (!r.ok) return toast(r.data.error || 'שגיאה');
+      S.cards = S.cards.map((c) => (c.token === x.dataset.cancelpc ? r.data.card : c));
+      toast(`הניקוב בוטל ✓ נשארו ${r.data.card.remaining}`);
       return draw();
     }
     const d = e.target.closest('[data-delcard]');

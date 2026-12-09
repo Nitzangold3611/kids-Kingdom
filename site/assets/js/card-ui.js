@@ -78,6 +78,7 @@ export function entriesHTML(c, style = 'candy') {
     ${c.expires ? `<p class="pc-exp ${c.expired ? 'bad' : ''}">${c.expired ? '⏰ פג תוקף ב-' : '⏳ בתוקף עד '}${dateIL(c.expires)}</p>` : ''}`;
 }
 
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
 const when = (iso) => new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 export const historyHTML = (list) =>
   list?.length
@@ -105,7 +106,8 @@ export function staffPanel(root, card, types, onChange) {
     ${card.remaining <= 2 ? `<p class="muted" style="margin:10px 0 0">⚠️ נשארו ${card.remaining} – כשהכרטיסייה נגמרת היא לא בתוקף, ומחדשים בכרטיסייה חדשה.</p>` : ''}`;
   }
   root.innerHTML = `<section class="panel" aria-label="פעולות קופה">${head}${body}
-    ${card.canUndo && !card.renewedTo ? '<button class="btn btn-ghost btn-sm" style="margin-top:14px" type="button" data-undo>↩ ביטול הפעולה האחרונה</button>' : ''}
+    ${card.todayUses?.length && !card.renewedTo ? `<div class="pc-cancel"><h3>ניקובים היום</h3><ul>${card.todayUses.map((u) => `<li><span>🎉 ${u.n === 1 ? 'כניסה אחת' : `${u.n} ילדים`} · ${hhmm(u.at)}</span><button class="btn btn-ghost btn-sm" type="button" data-cancel="${esc(u.at)}" data-n="${u.n}">↩ ביטול ניקוב</button></li>`).join('')}</ul></div>` : ''}
+    ${card.canUndo && !card.renewedTo ? '<button class="btn btn-ghost btn-sm" style="margin-top:14px" type="button" data-undo>↩ ביטול הטעינה האחרונה</button>' : ''}
   </section>`;
   const call = async (path, body) => {
     const res = await fetch(`/api/admin/register/card/${card.token}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -118,8 +120,17 @@ export function staffPanel(root, card, types, onChange) {
       const out = await res.json().catch(() => ({}));
       return res.ok ? onChange(out.card) : toast(out.error || 'שגיאה');
     }
-    const b = e.target.closest('[data-use], [data-renew], [data-undo]');
+    const b = e.target.closest('[data-use], [data-renew], [data-undo], [data-cancel]');
     if (!b || b.disabled) return;
+    if (b.dataset.cancel) {
+      if (!confirm(`לבטל את הניקוב (${b.dataset.n === '1' ? 'כניסה אחת' : `${b.dataset.n} ילדים`}, ${hhmm(b.dataset.cancel)})? הכניסות יחזרו לכרטיסייה.`)) return;
+      b.disabled = true;
+      const r = await call('cancel', { at: b.dataset.cancel });
+      b.disabled = false;
+      if (!r.ok) return toast(r.out.error || 'שגיאה');
+      toast(`הניקוב בוטל ✓ נשארו ${r.out.card.remaining}`);
+      return onChange(r.out.card);
+    }
     if (b.dataset.renew) {
       const t = types.find((x) => x.id === b.dataset.renew);
       if (!confirm(`לפתוח ל${card.name} כרטיסייה חדשה – ${t.name} (${t.entries} כניסות)? רק אחרי תשלום.`)) return;

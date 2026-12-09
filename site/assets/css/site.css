@@ -563,3 +563,8 @@ body:is([data-page="afterschool"], [data-page="about"]) .two-col > .rich { backg
 .perk-ic { display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 10px; border-radius: 50%; font-size: 2rem; background: color-mix(in srgb, var(--c) 14%, #fff); }
 .perk-card p { margin: 0; font-weight: 700; font-size: 1.12rem; }
 #join { scroll-margin-top: 90px; }
+/* cancel a punch (register / card page staff panel) */
+.pc-cancel { margin-top: 16px; border-top: 2px dashed var(--line); padding-top: 12px; }
+.pc-cancel h3 { font-size: 1rem; margin: 0 0 8px; }
+.pc-cancel ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pc-cancel li { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--cream); border-radius: 12px; padding: 6px 10px; }

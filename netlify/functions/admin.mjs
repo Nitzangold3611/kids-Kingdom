@@ -9,7 +9,7 @@ import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availabi
 import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, EMAIL } from '../lib/club.mjs';
 import { mailEnabled, sendNewsletter } from '../lib/newsletter.mjs';
 import { translateTexts, translateEnabled } from '../lib/translate.mjs';
-import { getCard, findCard, openCard, renewCard, useEntries, undoLast, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
+import { getCard, findCard, openCard, renewCard, useEntries, undoLast, cancelUse, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
 const MAX_IMAGE = 5 * 1024 * 1024;
 const IMAGE_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -236,10 +236,15 @@ export default async (req, context) => {
   }
 
   if (route === 'cards' && method === 'GET') return json({ cards: (await listCards()).map(staffCard) });
-  const cm = route.match(/^cards\/([a-zA-Z0-9]{16})(\/adjust)?$/);
+  const cm = route.match(/^cards\/([a-zA-Z0-9]{16})(\/adjust|\/cancel)?$/);
   if (cm) {
     const card = await getCard(cm[1]);
     if (!card) return json({ error: 'כרטיסייה לא נמצאה' }, 404);
+    if (method === 'POST' && cm[2] === '/cancel') {
+      const b = await req.json().catch(() => ({}));
+      const r = await cancelUse(card, String(b.at || ''), session.email || 'admin', { anyTime: true });
+      return r.error ? json({ error: r.error }, 422) : json({ card: staffCard(r.card) });
+    }
     if (method === 'DELETE' && !cm[2]) {
       await deleteCard(card);
       return json({ ok: true });
@@ -300,7 +305,7 @@ async function registerRoute(sub, req, method, by) {
     return json({ card: staffCard(r.card), existed: false, renewed: r.renewed });
   }
 
-  const m = sub.match(/^card\/([a-zA-Z0-9]{16})\/(use|renew|undo)$/);
+  const m = sub.match(/^card\/([a-zA-Z0-9]{16})\/(use|renew|undo|cancel)$/);
   if (m && method === 'POST') {
     const card = await getCard(m[1]);
     if (!card) return json({ error: 'כרטיסייה לא נמצאה' }, 404);
@@ -313,7 +318,8 @@ async function registerRoute(sub, req, method, by) {
       r = await renewCard(card, type, by);
       if (r.error) return json({ error: r.error, ...(r.card ? { card: staffCard(r.card) } : {}) }, 409);
       return json({ card: staffCard(r.card), renewed: true });
-    } else r = await undoLast(card, by);
+    } else if (m[2] === 'cancel') r = await cancelUse(card, String(b.at || ''), by, { anyTime: by === 'admin' });
+    else r = await undoLast(card, by);
     if (r.error) return json({ error: r.error }, 422);
     return json({ card: staffCard(r.card) });
   }

@@ -125,6 +125,23 @@ export async function undoLast(card, by) {
   return { card };
 }
 
+/**
+ * Cancel one punch (an entry use), found by its time. The register may cancel today's punches;
+ * the admin (anyTime) any punch. The entries go back to the card.
+ */
+export async function cancelUse(card, at, by, { anyTime = false } = {}) {
+  if (card.renewedTo) return { error: 'הכרטיסייה כבר חודשה – אי אפשר לבטל בה ניקובים. תקנו בכרטיסייה החדשה' };
+  const h = card.history.find((x) => x.type === 'use' && !x.undone && x.at === at);
+  if (!h) return { error: 'הניקוב לא נמצא או שכבר בוטל' };
+  const day = new Date(h.at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
+  if (!anyTime && day !== today()) return { error: 'בקופה אפשר לבטל רק ניקובים מהיום – ניקוב ישן מבטלים במערכת הניהול' };
+  card.remaining += h.n;
+  h.undone = true;
+  push(card, { type: 'undo', n: h.n, of: 'use', ref: h.at, by });
+  await save(card);
+  return { card };
+}
+
 /** Manual fix from the admin: set remaining entries / expiry, with a note. */
 export async function adjust(card, { remaining, expires, note }, by) {
   if (Number.isInteger(remaining) && remaining >= 0) card.remaining = remaining;
@@ -165,5 +182,14 @@ export function publicCard(card) {
 /** What the register sees. */
 export function staffCard(card) {
   const lastAction = [...card.history].reverse().find((h) => ['use', 'load'].includes(h.type) && !h.undone);
-  return { ...card, expired: isExpired(card), finished: isFinished(card), canUndo: !!lastAction && Date.now() - Date.parse(lastAction.at) < UNDO_MS, history: card.history.slice(-20).reverse() };
+  const t = today();
+  const uses = card.history.filter((h) => h.type === 'use' && !h.undone);
+  return {
+    ...card, expired: isExpired(card), finished: isFinished(card),
+    // the quick undo stays for a mistaken load; punches have their own cancel buttons
+    canUndo: !!lastAction && lastAction.type === 'load' && Date.now() - Date.parse(lastAction.at) < UNDO_MS,
+    todayUses: uses.filter((h) => new Date(h.at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === t).reverse().map((h) => ({ at: h.at, n: h.n })),
+    uses: uses.slice(-30).reverse().map((h) => ({ at: h.at, n: h.n })),
+    history: card.history.slice(-20).reverse(),
+  };
 }
