@@ -6,8 +6,8 @@ import { loadContent, saveContent, imageStore, dataStore, setEnvFromContext, get
 import { validateContent } from '../lib/validate.mjs';
 import { listInquiries, updateInquiry, deleteInquiry, STATUS } from '../lib/inquiries.mjs';
 import { listBookings, saveBooking, deleteBooking, getBlocks, setBlock, availability, BOOKING_STATUS } from '../lib/bookings.mjs';
-import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, EMAIL } from '../lib/club.mjs';
-import { mailEnabled, sendNewsletter } from '../lib/newsletter.mjs';
+import { listMembers, setMemberStatus, deleteMember, getMemberById, setMemberPhone, joinClub, EMAIL } from '../lib/club.mjs';
+import { mailEnabled, sendNewsletter, sendCardMail, sendWelcome } from '../lib/newsletter.mjs';
 import { translateTexts, translateEnabled } from '../lib/translate.mjs';
 import { getCard, findCard, openCard, renewCard, useEntries, undoLast, cancelUse, adjust, listCards, deleteCard, staffCard, cleanPhone } from '../lib/cards.mjs';
 
@@ -227,6 +227,31 @@ export default async (req, context) => {
   }
 
   if (route === 'cards' && method === 'GET') return json({ cards: (await listCards()).map(staffCard) });
+  // a new customer from the admin: open a card, join the club (with the customer's consent) and send the card
+  if (route === 'cards/new' && method === 'POST') {
+    const b = await req.json().catch(() => ({}));
+    const name = String(b.name || '').trim().slice(0, 60);
+    const phone = cleanPhone(b.phone);
+    const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+    const content = await loadContent();
+    const type = (content.cardTypes || []).find((t) => t.id === b.typeId && t.active !== false);
+    const errors = [];
+    if (name.split(/\s+/).filter(Boolean).length < 2) errors.push('שם מלא (פרטי ומשפחה)');
+    if (!/^05\d{8}$/.test(phone)) errors.push('מספר נייד תקין (10 ספרות שמתחילות ב-05)');
+    if (!EMAIL.test(email)) errors.push('מייל תקין');
+    if (!type) errors.push('סוג כרטיסייה');
+    if (b.consent !== true) errors.push('אישור הלקוח להצטרף למועדון ולקבל מבצעים במייל');
+    if (errors.length) return json({ error: `צריך לתקן: ${errors.join(' · ')}` }, 422);
+    const r = await openCard({ name, phone }, type, 'admin');
+    if (r.error) return json({ error: r.error, card: r.card ? staffCard(r.card) : null }, 409);
+    const origin = new URL(req.url).origin;
+    const settings = content.settings || {};
+    const { member, existed } = await joinClub({ name, email, phone, source: 'admin-card' }, { ip: '', siteName: settings.name });
+    let mail = { skipped: true };
+    if (b.sendMail !== false) mail = await sendCardMail({ name, email, card: r.card }, { settings, origin });
+    if (!existed) await sendWelcome(member, { settings, club: content.club || {}, origin });
+    return json({ card: staffCard(r.card), renewed: r.renewed, member: { id: member.id, existed }, mail });
+  }
   const cm = route.match(/^cards\/([a-zA-Z0-9]{16})(\/adjust|\/cancel)?$/);
   if (cm) {
     const card = await getCard(cm[1]);

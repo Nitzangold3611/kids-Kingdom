@@ -810,11 +810,53 @@ async function viewInquiries(v) {
 // ---------- punch cards ----------
 async function viewCards(v) {
   v.innerHTML = `<div class="view-head"><h1>כרטיסיות</h1><a class="btn btn-sm" href="/register" target="_blank">🧾 למסך הקופה</a></div>
-    <p class="muted">ניקוב, טעינה ולקוחות חדשים – במסך הקופה (/register), עם סיסמת הקופה או סיסמת הניהול. כאן: סוגי הכרטיסיות ורשימת הלקוחות.</p>
+    <p class="muted">ניקוב וטעינה – במסך הקופה (/register). כאן: פתיחת כרטיסייה ללקוח חדש, סוגי הכרטיסיות ורשימת הלקוחות.</p>
+    <details class="panel nc-box" id="nc-box" ${S.ncOpen ? 'open' : ''}><summary><h2 style="margin:0">🎟️ כרטיסייה חדשה ללקוח</h2></summary>
+      <form id="nc" class="row-form" novalidate style="margin-top:12px">
+        <label class="f-field"><span>שם מלא *</span><input id="nc-name" maxlength="60" autocomplete="off" required placeholder="שם פרטי ומשפחה"></label>
+        <label class="f-field"><span>טלפון נייד *</span><input id="nc-phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" autocomplete="off" required placeholder="05X-XXXXXXX"></label>
+        <label class="f-field"><span>מייל *</span><input id="nc-email" type="email" dir="ltr" style="text-align:right" maxlength="120" autocomplete="off" required></label>
+        <label class="f-field"><span>סוג כרטיסייה *</span><select id="nc-type">${(S.content.cardTypes || []).filter((t) => t.active !== false).map((t) => `<option value="${esc(t.id)}">${esc(t.name)} – ${t.price} ₪</option>`).join('')}</select></label>
+        <label class="check wide"><input type="checkbox" id="nc-consent"><span>הלקוח/ה אישר/ה להצטרף למועדון הלקוחות ולקבל מבצעים והטבות במייל, ומעל גיל 18 *</span></label>
+        <label class="check wide"><input type="checkbox" id="nc-mail" checked><span>לשלוח ללקוח את הכרטיסייה במייל</span></label>
+        <p class="alert wide" id="nc-err" role="alert" hidden></p>
+        <div class="wide"><button class="btn btn-grass" type="submit">פתיחת כרטיסייה והצטרפות למועדון</button></div>
+      </form>
+      <div id="nc-res"></div>
+    </details>
     <div id="ctypes"></div>
     <div class="view-head sub" style="margin-top:28px"><h2>לקוחות</h2><input class="input" id="c-q" placeholder="חיפוש שם / טלפון / מספר" style="max-width:260px"></div>
     <div id="clist"><p class="muted">טוען…</p></div>`;
   listEditor('cardTypes', $('#ctypes'), false);
+  $('#nc-box').addEventListener('toggle', (e) => { S.ncOpen = e.target.open; });
+  $('#nc').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('#nc-err');
+    err.hidden = true;
+    if (!$('#nc-consent').checked) { err.hidden = false; err.textContent = 'צריך לסמן שהלקוח/ה אישר/ה להצטרף למועדון ולקבל מבצעים – בלי אישור אסור לשלוח לו/ה דיוור'; return; }
+    const btn = e.target.querySelector('[type=submit]');
+    btn.disabled = true;
+    const r = await api('cards/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('#nc-name').value, phone: $('#nc-phone').value, email: $('#nc-email').value, typeId: $('#nc-type').value, consent: true, sendMail: $('#nc-mail').checked }) });
+    btn.disabled = false;
+    if (!r.ok) {
+      err.hidden = false;
+      err.textContent = r.data.card ? `${r.data.error} – לא נפתחה כרטיסייה חדשה.` : r.data.error || 'שגיאה';
+      return;
+    }
+    const card = r.data.card;
+    const name = $('#nc-name').value.trim();
+    const link = `${location.origin}/k/${card.token}`;
+    const wa = `https://wa.me/972${card.phone.slice(1)}?text=${encodeURIComponent(`היי ${name.split(/\s+/)[0]}, הנה הכרטיסייה הדיגיטלית שלך ב${S.content.settings.name || 'ממלכת הילדים'} 🎟️\n${link}\nמציגים את הקוד בכניסה ונהנים!`)}`;
+    const mail = r.data.mail || {};
+    S.cards = [card, ...(S.cards || []).filter((c) => c.token !== card.token)];
+    S.club = null; // the club screen reloads its list
+    e.target.reset();
+    $('#nc-mail').checked = true;
+    $('#nc-res').innerHTML = `<p class="ok-box">✓ ${r.data.renewed ? 'נפתחה כרטיסייה חדשה (הקודמת נגמרה)' : 'הכרטיסייה נפתחה'} · #${esc(card.short)} · ${card.remaining} כניסות · ${esc(name)} ${r.data.member?.existed ? 'כבר היה/תה חבר/ת מועדון' : 'הצטרף/ה למועדון ✓'}<br>
+      ${mail.ok ? '📧 הכרטיסייה נשלחה במייל' : mail.skipped ? 'לא נשלח מייל' : `📧 המייל לא נשלח: ${esc(mail.error || '')} – שלחו בוואטסאפ`}</p>
+      <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener">שליחת הכרטיסייה בוואטסאפ</a><a class="btn btn-ghost btn-sm" href="/k/${card.token}" target="_blank">פתיחת הכרטיסייה</a></p>`;
+    draw();
+  });
   if (!S.cards) S.cards = (await api('cards')).data.cards || [];
   const draw = () => {
     const q = $('#c-q').value.trim().toLowerCase();

@@ -168,3 +168,24 @@ ${button(`${origin}${lang === 'he' ? '' : '/' + lang}/promos`, M[lang].promos)}`
     console.error('welcome mail', e);
   }
 }
+
+/** The personal punch-card link by e-mail (a service mail, not an ad). Returns { ok } or { error }. */
+export async function sendCardMail({ name, email, card }, { settings = {}, origin }) {
+  if (!mailEnabled()) return { error: 'שליחת מיילים עוד לא מחוברת (Brevo)' };
+  const site = settings.name || 'ממלכת הילדים';
+  const link = `${origin}/k/${card.token}`;
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  const until = card.expires ? card.expires.split('-').reverse().join('/') : '';
+  const body = `<h1 style="margin:0 0 8px;font-size:23px;color:${PINK}">היי ${esc(first)}, הכרטיסייה שלך מוכנה! 🎟️</h1>
+<p style="margin:0 0 12px">בכרטיסייה ${card.remaining} כניסות${until ? ` (בתוקף עד ${until})` : ''}. בכניסה למשחקייה מציגים את הקוד שבכרטיסייה – ואנחנו מנקבים.</p>
+<p style="margin:0 0 12px">טיפ: פתחו את הקישור ולחצו ״שמירה בטלפון״ – והכרטיסייה תהיה על מסך הבית.</p>
+${button(link, 'לכרטיסייה שלי')}`;
+  const subject = `הכרטיסייה הדיגיטלית שלך – ${site} 🎟️`;
+  try {
+    const r = await sendMail({ to: { email, ...(name ? { name } : {}) }, subject, html: layout({ title: subject, body, settings, origin }), tags: ['card'] }, site);
+    return r?.ok === false ? { error: r.error || 'שליחת המייל נכשלה' } : { ok: true };
+  } catch (e) {
+    console.error('card mail', e);
+    return { error: 'שליחת המייל נכשלה' };
+  }
+}

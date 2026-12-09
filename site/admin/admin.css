@@ -202,3 +202,4 @@ body.tr-on .hours-edit input[type=time], body.tr-on .hours-edit input[type=check
 .icon-mini:disabled { opacity: .35; cursor: default; }
 .icon-mini.danger { color: #b32020; }
 .switch-row { background: #f3effa; border-radius: 12px; padding: 10px 12px; }
+.nc-box { margin-bottom: 18px; } .nc-box > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; } .nc-box > summary::after { content: "פתיחה / סגירה ▾"; margin-inline-start: auto; font-size: .85rem; font-weight: 700; color: #a51f72; } .nc-box > summary::-webkit-details-marker { display: none; } .nc-box > summary { list-style: none; }
