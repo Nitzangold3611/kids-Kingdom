@@ -10,7 +10,7 @@ if (p) {
   document.title = `${p.title} | ${c.settings.name}`;
   $('#hero').outerHTML = pageHero(p.title, p.intro, color, slug === 'afterschool' ? '<a class="btn btn-white" href="#register">להרשמה והתעניינות</a>' : '');
   $('#body').innerHTML = richText(p.body);
-  $('#pic').innerHTML = imgTag(p.image, p.title, color);
+  $('#pic').innerHTML = imgTag(p.image, p.title, color, '(max-width: 800px) 92vw, 620px');
   if (p.faq?.length)
     $('#faq').innerHTML = `<h2>שאלות נפוצות</h2>${p.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}`;
   if (slug === 'afterschool') {
