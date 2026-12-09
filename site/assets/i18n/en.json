@@ -384,9 +384,22 @@
 "מבצעים והטבות לחברי המועדון בלבד": "Deals and perks for club members only",
 "הפתעה ליום ההולדת של הילד/ה": "A surprise for your child's birthday",
 "מבצעים לחברי המועדון בלבד": "Deals for club members only",
-"הטבת הצטרפות בביקור הבא": "A welcome perk on your next visit"
+"הטבת הצטרפות בביקור הבא": "A welcome perk on your next visit",
+"לפרטים נוספים": "More details",
+"→ לכל המבצעים": "← All deals",
+"עוד מבצעים": "More deals",
+"תמונות המבצע": "Deal pictures",
+"מיקום באתר": "Breadcrumb"
 },
 "patterns": [
+[
+"^תמונה (\\d+) מתוך (\\d+)$",
+"Picture $1 of $2"
+],
+[
+"^עד (\\d{1,2}/\\d{1,2})$",
+"Until $1"
+],
 [
 "^(\\d+) כניסות · תוקף (\\d+) חודשים$",
 "$1 entries · valid $2 months"

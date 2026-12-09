@@ -40,7 +40,8 @@ const LISTS = {
     path: 'promotions', title: 'מבצעים', img: true, label: (x) => x.title,
     sub: (x) => [x.priceText, x.start || x.end ? `${x.start ? dateIL(x.start) : ''}–${x.end ? dateIL(x.end) : ''}` : 'בלי תאריכים', x.popup && '🔔 חלון קופץ', !x.active && 'כבוי'],
     help: 'מבצעים פעילים מוצגים בעמוד המבצעים ובדף הבית, עם כפתורי שיתוף לרשתות. מבצע עם "חלון קופץ" יופיע בכל כניסה לאתר (בתאריכי המבצע). תאריכים ריקים = בלי הגבלה. לכל מבצע יש קישור משלו – ובו הכותרת, התיאור והתמונה שמופיעים בגוגל ובתצוגה המקדימה בוואטסאפ / פייסבוק.',
-    fields: [['title', 'כותרת', 'text'], ['text', 'תיאור', 'textarea'], ['priceText', 'מחיר / הדגשה (למשל: 20% הנחה)', 'text'], ['image', 'תמונה (אופציונלי, רוחב 16:10)', 'image'], ['start', 'מתאריך', 'date'], ['end', 'עד תאריך', 'date'], ['ctaLabel', 'טקסט הכפתור', 'text'], ['ctaLink', 'הכפתור מוביל אל', 'cta'], ['color', 'צבע', 'color'], ['popup', '🔔 להציג כחלון קופץ בכניסה לאתר', 'bool'], ['active', 'פעיל', 'bool'], ['_seo', 'קידום (SEO) ושיתוף', 'heading'], ['slug', 'כתובת המבצע (אותיות באנגלית/עברית, מספרים ומקפים; ריק = אוטומטי)', 'slug'], ['seoTitle', 'כותרת לגוגל ולשיתוף (עד 60 תווים; ריק = כותרת המבצע)', 'counter60'], ['seoDescription', 'תיאור לגוגל ולשיתוף (עד 160 תווים; ריק = התיאור)', 'counter160'], ['ogImage', 'תמונה לשיתוף ברשתות (1200×630; ריק = תמונת המבצע / הלוגו)', 'image'], ['_link', 'קישור המבצע', 'promolink']],
+    fields: [['title', 'כותרת', 'text'], ['text', 'טקסט קצר – מוצג בכרטיס ברשימת המבצעים (2–3 שורות)', 'textarea'], ['priceText', 'מחיר / הדגשה (מספר בלבד = יוצג עם ₪; או למשל: 20% הנחה)', 'text'], ['image', 'תמונה ראשית (בכרטיס ובראש עמוד המבצע; רוחב 16:10)', 'image'],
+      ['_page', 'עמוד המבצע (נפתח בכפתור ״לפרטים נוספים״)', 'heading'], ['body', 'כל המידע על המבצע – לעמוד המבצע (״## ״ בתחילת שורה = כותרת, ״- ״ = רשימה, שורה ריקה = פסקה חדשה)', 'longtext'], ['images', 'תמונות נוספות לעמוד המבצע (גלריה)', 'images'], ['_more', 'תאריכים, כפתור ותצוגה', 'heading'], ['start', 'מתאריך', 'date'], ['end', 'עד תאריך', 'date'], ['ctaLabel', 'טקסט הכפתור', 'text'], ['ctaLink', 'הכפתור מוביל אל', 'cta'], ['color', 'צבע', 'color'], ['popup', '🔔 להציג כחלון קופץ בכניסה לאתר', 'bool'], ['active', 'פעיל', 'bool'], ['_seo', 'קידום (SEO) ושיתוף', 'heading'], ['slug', 'כתובת המבצע (אותיות באנגלית/עברית, מספרים ומקפים; ריק = אוטומטי)', 'slug'], ['seoTitle', 'כותרת לגוגל ולשיתוף (עד 60 תווים; ריק = כותרת המבצע)', 'counter60'], ['seoDescription', 'תיאור לגוגל ולשיתוף (עד 160 תווים; ריק = התיאור)', 'counter160'], ['ogImage', 'תמונה לשיתוף ברשתות (1200×630; ריק = תמונת המבצע / הלוגו)', 'image'], ['_link', 'קישור המבצע', 'promolink']],
     blank: () => ({ id: uid('pr'), title: '', text: '', priceText: '', image: '', start: '', end: '', ctaLabel: 'לפרטים', ctaLink: 'whatsapp', color: 'magenta', popup: false, active: true }),
   },
   items: {
@@ -439,7 +440,7 @@ document.addEventListener('click', (e) => {
 function fieldHTML(key, [name, label, type], x) {
   const id = `f-${key}-${name}`;
   const v = x[name];
-  const wrap = (inner) => `<label class="f-field ${['textarea', 'lines', 'image', 'slug'].includes(type) ? 'wide' : ''}"><span>${esc(label)}</span>${inner}</label>`;
+  const wrap = (inner) => `<label class="f-field ${['textarea', 'longtext', 'lines', 'image', 'slug'].includes(type) ? 'wide' : ''}"><span>${esc(label)}</span>${inner}</label>`;
   switch (type) {
     case 'bool': return `<label class="check wide"><input type="checkbox" data-f="${name}" data-t="bool" ${v ? 'checked' : ''}><span>${esc(label)}</span></label>`;
     case 'textarea': return wrap(`<textarea id="${id}" data-f="${name}" rows="3">${esc(v || '')}</textarea>`);
@@ -457,6 +458,8 @@ function fieldHTML(key, [name, label, type], x) {
     case 'color': return wrap(`<select id="${id}" data-f="${name}">${COLORS.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`);
     case 'category': return wrap(`<select id="${id}" data-f="${name}">${S.content.menu.categories.map((c) => `<option value="${esc(c.id)}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`);
     case 'image': return `<div class="f-field wide"><span>${esc(label)}</span>${imageField(name, v)}</div>`;
+    case 'images': return `<div class="f-field wide"><span>${esc(label)}</span>${galleryField(name, v)}</div>`;
+    case 'longtext': return wrap(`<textarea id="${id}" data-f="${name}" rows="10">${esc(v || '')}</textarea>`);
     case 'heading': return `<h3 class="f-head wide">${esc(label)}</h3>`;
     case 'slug': return wrap(`<input id="${id}" data-f="${name}" dir="ltr" placeholder="${esc(x.id)}" value="${esc(v || '')}">`);
     case 'counter60': case 'counter160': {
@@ -477,6 +480,14 @@ function imageField(name, v) {
     ${v ? `<img src="${imgUrl(v, 200)}" alt="" onerror="this.src='${esc(v)}'">` : '<div class="img-empty">אין תמונה</div>'}
     <div><label class="btn btn-sky btn-sm">${v ? 'החלפת תמונה' : 'העלאת תמונה'}<input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-upload="${name}"></label>
     ${v ? `<button class="btn btn-ghost btn-sm" type="button" data-noimg="${name}">הסרה</button>` : ''}</div></div>`;
+}
+/** Several pictures: thumbnails with move / remove, and an upload button that takes many files at once. */
+function galleryField(name, list = []) {
+  return `<div class="gal-field" data-gal="${name}">
+    ${list.length ? `<ul class="gal-list">${list.map((src, i) => `<li><img src="${imgUrl(src, 200)}" alt="תמונה ${i + 1}" onerror="this.src='${esc(src)}'">
+      <span class="gal-btns"><button type="button" class="icon-mini" data-galmv="${i}" data-d="-1" aria-label="הזזה ימינה" ${i === 0 ? 'disabled' : ''}>→</button><button type="button" class="icon-mini" data-galmv="${i}" data-d="1" aria-label="הזזה שמאלה" ${i === list.length - 1 ? 'disabled' : ''}>←</button><button type="button" class="icon-mini danger" data-galdel="${i}" aria-label="מחיקת תמונה ${i + 1}">✕</button></span></li>`).join('')}</ul>` : '<p class="muted" style="margin:0 0 8px">אין עדיין תמונות נוספות.</p>'}
+    <label class="btn btn-sky btn-sm">+ הוספת תמונות<input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" data-galup="${name}"></label>
+    <small class="muted" style="display:block;margin-top:6px">אפשר לבחור כמה תמונות יחד (עד 5MB לתמונה). הסדר כאן = הסדר בגלריה.</small></div>`;
 }
 async function upload(file) {
   if (file.size > 5 * 1024 * 1024) return toast('התמונה גדולה מ-5MB'), null;
@@ -521,6 +532,16 @@ function bindFields(box, x, onChange = () => {}) {
     onChange();
   });
   box.addEventListener('change', async (e) => {
+    const g = e.target.closest('[data-galup]');
+    if (g?.files.length) {
+      const name = g.dataset.galup;
+      for (const f of [...g.files]) {
+        const u = await upload(f);
+        if (u) x[name] = [...(x[name] || []), u];
+      }
+      markDirty();
+      return (box.querySelector(`[data-gal="${name}"]`).outerHTML = galleryField(name, x[name]));
+    }
     const up = e.target.closest('[data-upload]');
     if (!up?.files[0]) return;
     const url = await upload(up.files[0]);
@@ -530,6 +551,16 @@ function bindFields(box, x, onChange = () => {}) {
     up.closest('.img-field').outerHTML = imageField(up.dataset.upload, url);
   });
   box.addEventListener('click', (e) => {
+    const gb = e.target.closest('[data-galmv], [data-galdel]');
+    if (gb) {
+      const name = gb.closest('[data-gal]').dataset.gal;
+      const a = [...(x[name] || [])];
+      if (gb.dataset.galdel) a.splice(Number(gb.dataset.galdel), 1);
+      else { const i = Number(gb.dataset.galmv), j = i + Number(gb.dataset.d); [a[i], a[j]] = [a[j], a[i]]; }
+      x[name] = a;
+      markDirty();
+      return (gb.closest('[data-gal]').outerHTML = galleryField(name, a));
+    }
     const b = e.target.closest('[data-noimg]');
     if (!b) return;
     x[b.dataset.noimg] = '';

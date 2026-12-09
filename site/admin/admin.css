@@ -193,3 +193,11 @@ body.tr-on .hours-edit input[type=time], body.tr-on .hours-edit input[type=check
 .nl-fold > summary h2 { margin: 0; }
 .nl-fold[open] > summary { margin-bottom: 12px; }
 .nl-fold-hint { font-weight: 700; font-size: .9rem; color: #a51f72; white-space: nowrap; }
+/* gallery field (several pictures) */
+.gal-list { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 10px; }
+.gal-list li { position: relative; width: 120px; }
+.gal-list img { width: 120px; height: 90px; object-fit: cover; border-radius: 10px; display: block; border: 2px solid var(--line); }
+.gal-btns { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.icon-mini { border: 2px solid var(--line); background: #fff; border-radius: 8px; width: 30px; height: 28px; cursor: pointer; font: inherit; line-height: 1; }
+.icon-mini:disabled { opacity: .35; cursor: default; }
+.icon-mini.danger { color: #b32020; }

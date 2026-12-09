@@ -323,7 +323,8 @@ export function promoCta(p, s, cls = 'btn') {
   if (p.ctaLink === 'whatsapp') return s.whatsapp ? `<a class="${cls} btn-wa" href="${waLink(s, `היי, ראיתי את המבצע "${p.title}" באתר ואשמח לפרטים`)}" target="_blank" rel="noopener">${ICONS.whatsapp}${esc(p.ctaLabel)}</a>` : '';
   return `<a class="${cls}" href="${esc(p.ctaLink)}">${esc(p.ctaLabel)}</a>`;
 }
-export const promoUrl = (p) => `${location.origin}${url(`/promos/${encodeURIComponent(p.slug || p.id)}`)}`;
+export const promoPath = (p) => url(`/promos/${encodeURIComponent(p.slug || p.id)}`);
+export const promoUrl = (p) => `${location.origin}${promoPath(p)}`;
 /** Share buttons for one promotion: native share sheet (phones), WhatsApp, Facebook, Telegram, X, copy link. */
 export function shareBar(p) {
   const url = promoUrl(p);
@@ -367,8 +368,8 @@ export function promoCard(p, s) {
     <div class="body">
       ${promoWhen(p) ? `<span class="kicker">${esc(promoWhen(p))}</span>` : ''}
       <h3>${esc(p.title)}</h3>
-      ${p.text ? `<p>${esc(p.text)}</p>` : ''}
-      <div class="promo-buy">${p.priceText ? `<span class="promo-price">${esc(priceFmt(p.priceText))}</span>` : ''}<div class="promo-cta">${promoCta(p, s)}</div></div>
+      ${p.text ? `<p class="promo-short">${esc(p.text)}</p>` : ''}
+      <div class="promo-buy">${p.priceText ? `<span class="promo-price">${esc(priceFmt(p.priceText))}</span>` : ''}<div class="promo-cta"><a class="btn" href="${esc(promoPath(p))}">לפרטים נוספים</a></div></div>
       ${shareBar(p)}
     </div></article>`;
 }
@@ -393,7 +394,7 @@ function promoPopup(c) {
         <h2 id="pp-title">${esc(p.title)}</h2>
         ${p.text ? `<p>${esc(p.text)}</p>` : ''}
         ${p.priceText ? `<p class="promo-price">${esc(priceFmt(p.priceText))}</p>` : ''}
-        <div class="pp-actions">${promoCta(p, c.settings)}<a class="btn btn-ghost" href="/promos">לכל המבצעים</a></div>
+        <div class="pp-actions"><a class="btn" href="${esc(promoPath(p))}">לפרטים נוספים</a>${promoCta(p, c.settings)}</div>
       </div>`;
     document.body.append(d);
     const close = () => d.close();
