@@ -29,7 +29,19 @@
 <body>
   <main id="main">
     <div id="hero"></div>
-    <section class="section"><div class="wrap club-grid">
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">מה מקבלים במועדון?</h2>
+      <ul class="club-perk-cards" id="perk-cards"></ul>
+    </div></section>
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">איך מצטרפים?</h2>
+      <ol class="steps">
+        <li><span class="n bg-magenta" aria-hidden="true">1</span><div><h3>ממלאים שם ומייל</h3><p>בטופס כאן למטה – לוקח חצי דקה.</p></div></li>
+        <li><span class="n bg-sky" aria-hidden="true">2</span><div><h3>מקבלים מייל ברוכים הבאים</h3><p>עם כל ההטבות של המועדון.</p></div></li>
+        <li><span class="n bg-grass" aria-hidden="true">3</span><div><h3>נהנים מההטבות</h3><p>מבצעים והפתעות ישר למייל – ראשונים לדעת.</p></div></li>
+      </ol>
+    </div></section>
+    <section class="section" id="join"><div class="wrap club-grid">
       <div class="panel club-perks" id="club-info"></div>
       <form class="panel form" id="club-form" novalidate>
         <h2 style="font-size:1.5rem">🎈 הצטרפות למועדון</h2>
@@ -42,9 +54,16 @@
           <label class="f-field"><span>יום ההולדת של הילד/ה (רשות)</span><input name="childBirthday" type="date"></label>
           <label class="check wide"><input type="checkbox" name="consent" required><span id="consent-text">אני רוצה לקבל מבצעים והטבות מממלכת הילדים במייל ומאשר/ת שמלאו לי 18. אפשר להסיר את עצמי בכל עת.</span></label>
         </div>
-                <button class="btn" type="submit" style="width:100%;font-size:1.1rem">הצטרפות בחינם</button>
+        <button class="btn" type="submit" style="width:100%;font-size:1.1rem">הצטרפות בחינם</button>
         <p class="muted" style="font-size:.85rem;margin:10px 0 0">הפרטים נשמרים רק אצלנו ומשמשים לדיוור של המשחקייה. <a href="/privacy">מדיניות הפרטיות</a></p>
       </form>
+    </div></section>
+    <section class="section"><div class="wrap faq" style="max-width:860px">
+      <h2 class="section-title center">שאלות נפוצות</h2>
+      <details><summary>ההצטרפות עולה כסף?</summary><p>לא. ההצטרפות למועדון בחינם, ואין שום התחייבות.</p></details>
+      <details><summary>כמה מיילים אקבל?</summary><p>רק כשיש משהו ששווה לספר – מבצע, הטבה או הפתעה. בלי הצפה.</p></details>
+      <details><summary>איך מפסיקים לקבל מיילים?</summary><p>בכל מייל יש קישור הסרה – לוחצים פעם אחת ומוסרים מיד.</p></details>
+      <details><summary>למה צריך את יום ההולדת של הילד/ה?</summary><p>כדי לשלוח הפתעה ליום ההולדת. זה לא חובה – אפשר להשאיר ריק.</p></details>
     </div></section>
   </main>
   <script type="module" src="/assets/js/club.js"></script>

@@ -29,7 +29,19 @@
 <body>
   <main id="main">
     <div id="hero"></div>
-    <section class="section"><div class="wrap club-grid">
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">Что даёт клуб?</h2>
+      <ul class="club-perk-cards" id="perk-cards"></ul>
+    </div></section>
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">Как вступить?</h2>
+      <ol class="steps">
+        <li><span class="n bg-magenta" aria-hidden="true">1</span><div><h3>Укажите имя и e-mail</h3><p>В форме ниже – это займёт полминуты.</p></div></li>
+        <li><span class="n bg-sky" aria-hidden="true">2</span><div><h3>Получите приветственное письмо</h3><p>Со всеми бонусами клуба.</p></div></li>
+        <li><span class="n bg-grass" aria-hidden="true">3</span><div><h3>Пользуйтесь бонусами</h3><p>Акции и сюрпризы прямо на почту – узнавайте первыми.</p></div></li>
+      </ol>
+    </div></section>
+    <section class="section" id="join"><div class="wrap club-grid">
       <div class="panel club-perks" id="club-info"></div>
       <form class="panel form" id="club-form" novalidate>
         <h2 style="font-size:1.5rem">🎈 Вступить в клуб</h2>
@@ -42,9 +54,16 @@
           <label class="f-field"><span>День рождения ребёнка (необязательно)</span><input name="childBirthday" type="date"></label>
           <label class="check wide"><input type="checkbox" name="consent" required><span id="consent-text">Я хочу получать акции и бонусы от Детского королевства по email и подтверждаю, что мне 18 лет или больше. Отписаться можно в любой момент.</span></label>
         </div>
-                <button class="btn" type="submit" style="width:100%;font-size:1.1rem">Вступить бесплатно</button>
+        <button class="btn" type="submit" style="width:100%;font-size:1.1rem">Вступить бесплатно</button>
         <p class="muted" style="font-size:.85rem;margin:10px 0 0">Ваши данные хранятся только у нас и используются только для рассылки игровой. <a href="/ru/privacy">политикой конфиденциальности</a></p>
       </form>
+    </div></section>
+    <section class="section"><div class="wrap faq" style="max-width:860px">
+      <h2 class="section-title center">Частые вопросы</h2>
+      <details><summary>Вступление платное?</summary><p>Нет. Вступление в клуб бесплатное и ни к чему не обязывает.</p></details>
+      <details><summary>Сколько писем я буду получать?</summary><p>Только когда есть что рассказать – акция, бонус или сюрприз. Без спама.</p></details>
+      <details><summary>Как отписаться от писем?</summary><p>В каждом письме есть ссылка для отписки – один клик, и вы отписаны.</p></details>
+      <details><summary>Зачем нужен день рождения ребёнка?</summary><p>Чтобы прислать сюрприз ко дню рождения. Это необязательно – можно оставить пустым.</p></details>
     </div></section>
   </main>
   <script type="module" src="/assets/js/club.js"></script>

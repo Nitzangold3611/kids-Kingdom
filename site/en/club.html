@@ -29,7 +29,19 @@
 <body>
   <main id="main">
     <div id="hero"></div>
-    <section class="section"><div class="wrap club-grid">
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">What do club members get?</h2>
+      <ul class="club-perk-cards" id="perk-cards"></ul>
+    </div></section>
+    <section class="section"><div class="wrap">
+      <h2 class="section-title center">How to join</h2>
+      <ol class="steps">
+        <li><span class="n bg-magenta" aria-hidden="true">1</span><div><h3>Fill in your name and e-mail</h3><p>In the form below – it takes half a minute.</p></div></li>
+        <li><span class="n bg-sky" aria-hidden="true">2</span><div><h3>Get a welcome e-mail</h3><p>With all the club perks.</p></div></li>
+        <li><span class="n bg-grass" aria-hidden="true">3</span><div><h3>Enjoy the perks</h3><p>Deals and surprises straight to your inbox – be the first to know.</p></div></li>
+      </ol>
+    </div></section>
+    <section class="section" id="join"><div class="wrap club-grid">
       <div class="panel club-perks" id="club-info"></div>
       <form class="panel form" id="club-form" novalidate>
         <h2 style="font-size:1.5rem">🎈 Join the club</h2>
@@ -42,9 +54,16 @@
           <label class="f-field"><span>Your child's birthday (optional)</span><input name="childBirthday" type="date"></label>
           <label class="check wide"><input type="checkbox" name="consent" required><span id="consent-text">I'd like to receive deals and perks from Kids Kingdom by email and confirm that I'm 18 or older. I can unsubscribe at any time.</span></label>
         </div>
-                <button class="btn" type="submit" style="width:100%;font-size:1.1rem">Join for free</button>
+        <button class="btn" type="submit" style="width:100%;font-size:1.1rem">Join for free</button>
         <p class="muted" style="font-size:.85rem;margin:10px 0 0">Your details stay with us and are only used for the playground's mailings. <a href="/en/privacy">privacy policy</a></p>
       </form>
+    </div></section>
+    <section class="section"><div class="wrap faq" style="max-width:860px">
+      <h2 class="section-title center">Frequently asked questions</h2>
+      <details><summary>Does joining cost anything?</summary><p>No. Joining the club is free, with no commitment.</p></details>
+      <details><summary>How many e-mails will I get?</summary><p>Only when there is something worth telling – a deal, a perk or a surprise. No spam.</p></details>
+      <details><summary>How do I stop getting e-mails?</summary><p>Every e-mail has an unsubscribe link – one click and you are off the list.</p></details>
+      <details><summary>Why do you need my child's birthday?</summary><p>So we can send a birthday surprise. It is optional – you can leave it empty.</p></details>
     </div></section>
   </main>
   <script type="module" src="/assets/js/club.js"></script>

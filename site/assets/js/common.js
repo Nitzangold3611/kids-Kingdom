@@ -203,12 +203,14 @@ const NAV = [
   ['/afterschool', 'צהרון'],
   ['/cafeteria', 'קפיטריה'],
   ['/punch-card', 'כרטיסייה'],
+  ['/club', 'מועדון'],
   ['/about', 'אודותינו'],
   ['/contact', 'צור קשר'],
 ];
 const DOT = ['var(--magenta)', 'var(--cherry)', 'var(--tangerine)', 'var(--sun)', 'var(--lime)', 'var(--sky)', 'var(--gold)'];
 
-function header(s) {
+const navFor = (c) => NAV.filter(([h]) => h !== '/club' || c?.club?.enabled !== false);
+function header(s, c) {
   const here = location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '').replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
   return `
   <a class="skip-link" href="#main">דילוג לתוכן</a>
@@ -217,7 +219,7 @@ function header(s) {
     <div class="wrap">
       <a class="brand" href="/" aria-label="${esc(s.name)} – לעמוד הבית"><img src="/assets/img/logo.webp" alt="${esc(s.name)}" width="719" height="267"></a>
       <nav class="main-nav" id="main-nav" aria-label="ניווט ראשי">
-        ${NAV.map(([href, label]) => `<a href="${href}" ${here === href ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+        ${navFor(c).map(([href, label]) => `<a href="${href}" ${here === href ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
       </nav>
       ${langSwitch()}
       <button class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="תפריט ניווט">${ICONS.menu}</button>
@@ -261,8 +263,7 @@ function footer(c) {
         ${soc.length ? `<div style="display:flex;gap:10px;margin-top:16px">${soc.map(([k, u]) => `<a class="icon-btn" href="${esc(u)}" target="_blank" rel="noopener" aria-label="${names[k] || k} (נפתח בחלון חדש)">${ICONS[k] || ''}</a>`).join('')}</div>` : ''}
         ${c.club?.enabled !== false ? `<div class="foot-club"><span><strong>🎈 מועדון הלקוחות</strong><br><span style="opacity:.85">מבצעים והטבות ישר למייל – בחינם</span></span><a class="btn btn-sm" href="/club">להצטרפות</a></div>` : ''}
         <ul class="foot-links">
-          ${NAV.slice(1).map(([h, l]) => `<li><a href="${h}">${l}</a></li>`).join('')}
-          ${c.club?.enabled !== false ? '<li><a href="/club">מועדון לקוחות</a></li>' : ''}
+          ${navFor(c).slice(1).map(([h, l]) => `<li><a href="${h}">${h === '/club' ? 'מועדון לקוחות' : l}</a></li>`).join('')}
           <li><a href="/accessibility">הצהרת נגישות</a></li>
           <li><a href="/terms">תקנון</a></li>
           <li><a href="/privacy">מדיניות פרטיות</a></li>
@@ -282,7 +283,7 @@ export async function initLayout() {
   const c = await getContent().catch(() => null);
   const s = c?.settings || { name: 'ממלכת הילדים' };
   const banners = (c?.env === 'dev' ? '<div class="dev-banner">סביבת בדיקות (dev) – לא האתר האמיתי</div>' : '') + (c?.sample ? '<div class="sample-banner">תצוגה עם תוכן לדוגמה – הפרטים יוחלפו בפרטים האמיתיים מהניהול</div>' : '');
-  document.body.insertAdjacentHTML('afterbegin', banners + header(s));
+  document.body.insertAdjacentHTML('afterbegin', banners + header(s, c));
   if (c) promoPopup(c);
   if (c) {
     const path = location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '').replace(/\.html$/, '') || '/';
