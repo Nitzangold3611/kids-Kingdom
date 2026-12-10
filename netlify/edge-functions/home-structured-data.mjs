@@ -2,6 +2,8 @@
 // built from the business details and opening hours in the admin – so Google reads them without running the page's script.
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const SITE = 'https://kids-kingdom.co.il';
+// the playground's spot on the map (from Google Maps, 10.12.2026)
+const GEO = { '@type': 'GeoCoordinates', latitude: 32.84974259556237, longitude: 35.07844434877276 };
 const intl = (p) => (p ? `+972-${String(p).replace(/\D/g, '').replace(/^0/, '')}` : undefined);
 
 export function businessLd(c) {
@@ -20,6 +22,8 @@ export function businessLd(c) {
     telephone: intl(s.phone),
     email: s.email || undefined,
     address: addr.length ? { '@type': 'PostalAddress', streetAddress: addr[0], addressLocality: addr.slice(1).join(', ') || undefined, addressCountry: 'IL' } : undefined,
+    geo: GEO,
+    priceRange: '₪₪',
     hasMap: s.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name} ${s.address}`)}` : undefined,
     openingHoursSpecification: (c.hours || []).filter((h) => !h.closed && h.open && h.close).map((h) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DAY[h.day], opens: h.open, closes: h.close })),
     sameAs: Object.values(s.socials || {}).filter((u) => /^https:\/\//.test(u || '')),
