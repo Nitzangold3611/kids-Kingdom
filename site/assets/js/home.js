@@ -26,32 +26,4 @@ if (promos.length) {
   $('#promos-sec').hidden = false;
 }
 
-// Structured data for Google (local business): name, address, phone, opening hours, social pages.
-// Built from the business details and hours in the admin, so it stays up to date by itself.
-if (c && s.name) {
-  const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const addr = String(s.address || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const intl = (p) => (p ? `+972-${String(p).replace(/\D/g, '').replace(/^0/, '')}` : undefined);
-  const origin = 'https://kids-kingdom.co.il';
-  const ld = {
-    '@context': 'https://schema.org',
-    '@type': ['LocalBusiness', 'EntertainmentBusiness'],
-    '@id': `${origin}/#business`,
-    name: s.name,
-    description: s.tagline || undefined,
-    url: `${origin}/`,
-    logo: `${origin}/assets/img/icon-512.png`,
-    image: `${origin}/assets/img/logo.png`,
-    telephone: intl(s.phone),
-    email: s.email || undefined,
-    address: addr.length ? { '@type': 'PostalAddress', streetAddress: addr[0], addressLocality: addr.slice(1).join(', ') || undefined, addressCountry: 'IL' } : undefined,
-    hasMap: s.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name} ${s.address}`)}` : undefined,
-    openingHoursSpecification: (c.hours || []).filter((h) => !h.closed && h.open && h.close).map((h) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DAY[h.day], opens: h.open, closes: h.close })),
-    sameAs: Object.values(s.socials || {}).filter((u) => /^https:\/\//.test(u || '')),
-    areaServed: ['קריית ים', 'קריית מוצקין', 'קריית ביאליק', 'קריית אתא', 'חיפה'],
-  };
-  const el = document.createElement('script');
-  el.type = 'application/ld+json';
-  el.textContent = JSON.stringify(ld);
-  document.head.append(el);
-}
+// The business details for Google (LocalBusiness structured data) are added to the HTML by netlify/edge-functions/home-structured-data.mjs
