@@ -60,6 +60,10 @@ S = [
 ("פרטי התקשרות", "Contact details", "Контактные данные"),
 # ---- home
 ("ממלכת הילדים – משחקייה, אירועים וצהרון", "Kids Kingdom – indoor playground, parties and afterschool", "Детское королевство – игровая комната, праздники и продлёнка"),
+("ממלכת הילדים – משחקייה בקריית ים | ימי הולדת ואירועים לילדים", "Kids Kingdom – indoor playground in Kiryat Yam | Kids' birthday parties and events", "Детское королевство – игровая комната в Кирьят-Яме | Детские дни рождения и праздники"),
+("ממלכת הילדים – משחקייה מקורה בקריית ים: ימי הולדת ואירועים לילדים, קפיטריה, כרטיסייה דיגיטלית ומבצעים. גאולה כהן 2, קריית ים – שעות פעילות וניווט.", "Kids Kingdom – an indoor playground in Kiryat Yam: kids' birthday parties and events, cafeteria, a digital punch card and deals. 2 Geula Cohen St., Kiryat Yam – opening hours and directions.", "Детское королевство – крытая игровая комната в Кирьят-Яме: детские дни рождения и праздники, кафе, цифровой абонемент и акции. ул. Геула Коэн 2, Кирьят-Ям – часы работы и как добраться."),
+("משחקייה בקריית ים · ימי הולדת · אירועים", "Playground in Kiryat Yam · Birthdays · Events", "Игровая в Кирьят-Яме · Дни рождения · Праздники"),
+("איך מגיעים למשחקייה בקריית ים", "Getting to our playground in Kiryat Yam", "Как добраться до игровой комнаты в Кирьят-Яме"),
 ("ממלכת הילדים – משחקייה מקורה לילדים: ימי הולדת ואירועים, צהרון, קפיטריה וכרטיסייה דיגיטלית. שעות פעילות, מבצעים וניווט.", "Kids Kingdom – an indoor playground for kids: birthday parties and events, afterschool, cafeteria and a digital punch card. Opening hours, deals and directions.", "Детское королевство – крытая игровая комната: дни рождения и праздники, продлёнка, кафе и цифровой абонемент. Часы работы, акции и как добраться."),
 ("משחקייה לילדים, ימי הולדת ואירועים, צהרון וקפיטריה. שעות פעילות, ניווט ויצירת קשר.", "Indoor playground for kids, birthday parties and events, afterschool and cafeteria. Opening hours, directions and contact.", "Игровая комната для детей, дни рождения и праздники, продлёнка и кафе. Часы работы, маршрут и контакты."),
 ("ברוכים הבאים ל", "Welcome to the ", "Добро пожаловать в "),
